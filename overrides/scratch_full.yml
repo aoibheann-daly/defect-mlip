@@ -1,0 +1,11 @@
+# Example run override: from-scratch model on the full 20-site training set.
+# Only fields that differ from base_config.yml need appear here. This one is
+# essentially the base defaults spelled out, for the 2a smoke test.
+init: scratch
+seed: 123
+n_train_sites: 20
+stratification: stepwise
+architecture:
+  name: L1x64
+loss:
+  name: ef

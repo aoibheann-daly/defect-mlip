@@ -1,0 +1,9 @@
+init: foundation
+seed: 3
+n_train_sites: 12
+stratification: stepwise
+architecture:
+  name: medium
+loss:
+  name: efp3
+  forces_p: 3

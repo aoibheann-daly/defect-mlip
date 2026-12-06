@@ -1,0 +1,8 @@
+init: foundation
+seed: 1
+n_train_sites: 8
+stratification: stepwise
+architecture:
+  name: medium
+loss:
+  name: ef

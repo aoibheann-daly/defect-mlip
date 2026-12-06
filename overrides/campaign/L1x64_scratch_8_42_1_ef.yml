@@ -1,0 +1,8 @@
+init: scratch
+seed: 1
+n_train_sites: 8
+stratification: stepwise
+architecture:
+  name: L1x64
+loss:
+  name: ef

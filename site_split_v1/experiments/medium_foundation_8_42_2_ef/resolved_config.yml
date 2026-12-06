@@ -1,0 +1,63 @@
+run_root: /home/ad2482/rds/hpc-work/mace-project/site_split_v1
+train_file: /home/ad2482/rds/hpc-work/mace-project/site_split_v1/data/train.extxyz
+val_file: /home/ad2482/rds/hpc-work/mace-project/site_split_v1/data/val.extxyz
+test_file: /home/ad2482/rds/hpc-work/mace-project/site_split_v1/data/test.extxyz
+e0_file: /home/ad2482/rds/hpc-work/mace-project/site_split_v1/mace_E0s.json
+energy_key: REF_energy
+forces_key: REF_forces
+raw_data_file: /home/ad2482/rds/hpc-work/mace-project/raw/Y_oxides_processed_data_all_frames_32_defects_2024_05_15_15_39.extxyz
+split_summary: /home/ad2482/rds/hpc-work/mace-project/site_split_v1/split_summary.json
+device: cuda
+default_dtype: float32
+subset_seed: 42
+n_train_sites: 8
+stratification: stepwise
+frames_per_trajectory: 10
+energy_frame_min_diff_meV: 1.0
+init: foundation
+seed: 2
+architecture:
+  name: medium
+arch_presets:
+  L1x64:
+    r_max: 5.0
+    num_channels: 64
+    max_L: 1
+    correlation: 3
+    num_interactions: 2
+  medium:
+    r_max: 6.0
+    num_channels: 128
+    max_L: 1
+    correlation: 3
+    num_interactions: 2
+loss:
+  name: ef
+  energy_weight: 1.0
+  forces_weight: 10.0
+schedule:
+  scratch:
+    max_num_epochs: 200
+    start_swa: 150
+    patience: 1000
+    batch_size: 5
+    ema: true
+    ema_decay: 0.99
+    amsgrad: true
+    swa: true
+    enable_cueq: true
+    restart_latest: true
+    keep_checkpoints: true
+  foundation:
+    foundation_model: medium
+    multiheads_finetuning: false
+    max_num_epochs: 50
+    patience: 1000
+    batch_size: 2
+    lr: 0.001
+    ema: true
+    ema_decay: 0.99
+    amsgrad: true
+    enable_cueq: false
+    restart_latest: true
+    keep_checkpoints: true

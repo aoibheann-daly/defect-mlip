@@ -1,0 +1,14 @@
+init: foundation
+seed: 1
+n_train_sites: 12
+architecture:
+  name: medium
+loss:
+  name: efdw
+  energy_weight: 1.0
+  forces_weight: 10.0
+  distance_weighted: true
+schedule:
+  foundation:
+    save_all_checkpoints: true
+    eval_interval: 1

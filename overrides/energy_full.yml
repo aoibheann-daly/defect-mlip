@@ -1,0 +1,11 @@
+# Energy-stratified training set, full 20 sites, from-scratch.
+# Identical to scratch_full.yml except the training-frame selection strategy.
+# Val/test are the SAME reference files as every other run.
+init: scratch
+seed: 123
+n_train_sites: 20
+stratification: energy
+architecture:
+  name: L1x64
+loss:
+  name: ef
