@@ -3,7 +3,8 @@
 # transfer_to_csd3.sh — copy the PRIMARY pipeline files to CSD3 with rsync/ssh.
 #
 # Copies the pipeline inputs into
-#     ~/rds/hpc-work/mace-project   on   ad2482@login.hpc.cam.ac.uk
+#     ~/rds/hpc-work/mace-project   on   $REMOTE
+# Set REMOTE=<your-crsid>@login.hpc.cam.ac.uk before running.
 # This INCLUDES the derived data_stepwise_*sites_seed42/ subset caches (copied
 # by default, so new runs use the exact frames the 30 completed runs used,
 # rather than risking a rebuild under a different ASE version). Only genuine
@@ -21,7 +22,7 @@
 
 set -euo pipefail
 
-REMOTE="ad2482@login.hpc.cam.ac.uk"
+REMOTE="${REMOTE:-YOUR_CRSID@login.hpc.cam.ac.uk}"
 DEST="\$HOME/rds/hpc-work/mace-project"     # expanded on the REMOTE side
 
 # --- Local source locations (EDIT THESE to match your machine) ----------------

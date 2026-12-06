@@ -26,6 +26,7 @@
 # below. On Colab those vars are unset and the /content defaults are used.
 # =============================================================================
 
+# CSD3 project account: change to your own
 #SBATCH -A KAVANAGH-SL3-GPU
 #SBATCH -p ampere
 #SBATCH --nodes=1
@@ -39,7 +40,9 @@
 set -euo pipefail
 
 # --- Project + data roots (all I/O under ~/rds/hpc-work, never /home) ---------
-PROJECT="$HOME/rds/hpc-work/mace-project"
+# PROJECT_ROOT defaults to the CSD3 RDS work dir; export it to run elsewhere.
+PROJECT_ROOT="${PROJECT_ROOT:-$HOME/rds/hpc-work}"
+PROJECT="$PROJECT_ROOT/mace-project"
 export MACE_RUN_ROOT="$PROJECT/site_split_v1"
 export MACE_RAW_DATA="$PROJECT/raw/Y_oxides_processed_data_all_frames_32_defects_2024_05_15_15_39.extxyz"
 
@@ -67,7 +70,7 @@ else
 fi
 
 # --- Environment ---------------------------------------------------------------
-source ~/rds/hpc-work/sw/miniconda3/etc/profile.d/conda.sh
+source "$PROJECT_ROOT/sw/miniconda3/etc/profile.d/conda.sh"
 conda activate mace
 
 # --- Start-of-job diagnostics (verify GPU + dtype) ----------------------------

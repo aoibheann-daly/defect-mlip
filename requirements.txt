@@ -1,0 +1,12 @@
+# Key packages for the MACE pipeline, pinned to the exact versions used on CSD3
+# (Python 3.11.16). The full environment is listed in environment/pip-freeze.txt.
+# Python 3.11.16
+mace-torch==0.3.16
+torch==2.13.0
+e3nn==0.4.4
+ase==3.29.0
+numpy==2.4.6
+pandas==3.0.5
+matplotlib==3.11.1
+PyYAML==6.0.3
+scipy==1.17.1
