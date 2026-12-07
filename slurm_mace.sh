@@ -21,8 +21,8 @@
 #   # array over a subset:
 #   sbatch --array=0-2 slurm_mace.sh overrides/campaign
 #
-# Requires the portable-paths change (see portable_paths.patch): run_experiment
-# reads MACE_RUN_ROOT / MACE_RAW_DATA from the environment, which we export
+# Requires the portable-paths change (resolve_paths() in run_experiment.py):
+# run_experiment reads MACE_RUN_ROOT / MACE_RAW_DATA from the environment, which we export
 # below. On Colab those vars are unset and the /content defaults are used.
 # =============================================================================
 

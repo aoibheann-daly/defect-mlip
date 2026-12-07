@@ -19,10 +19,11 @@ called `mace`.
 - Job scripts: `slurm_*.sh`, plus `transfer_to_csd3.sh`
 - Configs: `base_config.yml` and per-run `overrides/`
 - Results: `site_split_v1/`, `phase2_p_sweep/`, `phase3_distance_weighted/`
-  (`experiments/`), `per_atom/`, `atom_distances*.csv.gz`, `relax_*.csv`
+  (`experiments/master_results.csv`), `results/` (all runs' configs and
+  per-defect results), `per_atom/`, `atom_distances*.csv.gz`, `relax_*.csv`
 - Figures: `figures_out/`, built by `make_deck_figs.py`, `fix_figs.py`,
   `deck_extra_figs.py`
-- `archive/`: superseded scripts, Colab notebooks and earlier figures
+- Superseded scripts and Colab notebooks: in the baseline commit 94ce10d
 
 ## Environment
 

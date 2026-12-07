@@ -25,8 +25,8 @@
 #   sbatch --array=0-2 slurm_phase3.sh overrides/phase3
 #   # (an out-of-range SLURM_ARRAY_TASK_ID fails loudly, it does not no-op)
 #
-# Requires the portable-paths change (portable_paths.patch): run_experiment
-# reads MACE_RUN_ROOT / MACE_RAW_DATA from the environment, exported below.
+# Requires the portable-paths change (resolve_paths() in run_experiment.py):
+# run_experiment reads MACE_RUN_ROOT / MACE_RAW_DATA from the environment, exported below.
 # =============================================================================
 
 # CSD3 project account: change to your own

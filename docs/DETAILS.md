@@ -15,21 +15,27 @@ Back to the [README](../README.md).
 | `per_atom/` | per-atom force errors, one CSV per model |
 | `atom_distances*.csv.gz` | per-atom distance to vacancy |
 | `relax_*.csv` | relaxation test, one file per defect |
-| `vacancy_sites.json` | per-label vacancy sites, written by `archive/vacancy_sites.py` |
+| `results/resolved_configs.yml` | the fully merged config of all 42 runs, one YAML document per run |
+| `results/relative_energy_by_defect_all.csv` | per-defect relative-energy results of all 42 runs, with `experiment` and `run_id` columns |
 | `figures_out/` | slide figures (see Regenerating figures) |
 | `environment/` | full `pip freeze` of the CSD3 env |
 | `requirements.txt` | key packages, pinned |
-| `archive/` | superseded scripts, Colab notebooks (`archive/notebooks/`) and earlier figures (`fig_*.png`; no script here produces them) |
 
-Each `experiments/<run_id>/` holds `mace_config.yml`, `resolved_config.yml` and
-`evaluation/*.csv`. Models, checkpoints and logs are not included.
+`run_experiment.py` writes a folder per run under `experiments/<run_id>/`
+(`mace_config.yml`, `resolved_config.yml`, `evaluation/*.csv`). Those folders are
+not in this repo: each run's `resolved_config.yml` and
+`relative_energy_by_defect.csv` are combined in `results/`, and its headline
+metrics are in `master_results.csv`. Models, checkpoints and logs are not
+included.
+
+Colab-era notebooks, regression_check.py and other superseded files are
+preserved in the baseline commit 94ce10d.
 
 ## Running
 
 Runs go through the `slurm_*.sh` scripts. They export `MACE_RUN_ROOT` and
 `MACE_RAW_DATA`, which `resolve_paths()` in `run_experiment.py` uses in place of
-the Colab (`/content/...`) defaults in `base_config.yml`. (That change came from
-`portable_paths.patch`, which is already applied and kept as a record.)
+the Colab (`/content/...`) defaults in `base_config.yml`.
 Running `run_experiment.py` directly, e.g. in an interactive session, needs both
 exported, or it falls back to the Colab paths and fails:
 
@@ -68,11 +74,13 @@ Interactive commands below assume:
     # recorded here; see make_weights.py and make_unit_weights.py.
 
     # per-atom distances and errors
-    python atom_distances.py
+    python atom_distances_any.py site_split_v1/data/test.extxyz atom_distances.csv.gz
     bash eval_all.sh
 
     # MLIP relaxation test
     bash relax_all.sh
+    # NOTE: relax_all.sh covers 5 defects; relax_Cs3YO3.csv is not produced
+    # by it, and how it was run is not recorded here.
 
 ## Pipeline
 
@@ -98,20 +106,16 @@ Interactive commands below assume:
 
 | File | Role |
 | --- | --- |
-| `atom_distances.py` | per-atom distance to vacancy (test set) |
-| `atom_distances_any.py` | same, takes input/output paths as arguments |
-| `eval_per_atom.py` | per-atom force errors for one model |
-| `eval_per_atom_any.py` | same, takes the frames file as a third argument |
+| `atom_distances_any.py` | per-atom distance to vacancy; takes the frames file and output path as arguments |
+| `eval_per_atom_any.py` | per-atom force errors for one model; takes model, output path and frames file |
 | `relax_test.py` | MLIP relaxation vs DFT: geometry RMSD and energy ranking |
-| `convert_ckpt.py` | rebuilds a training-state `.pt` into a loadable model (GPU only) |
-| `archive/vacancy_sites.py` | per-label vacancy resolution (superseded by per-frame) |
 
 ## Job scripts
 
 `slurm_mace.sh` (campaign array), `slurm_phase2.sh` (p-sweep),
-`slurm_phase3.sh` (distance-weighted), `slurm_eval.sh` / `slurm_eval3.sh`
-(per-atom evaluation), `slurm_relax.sh` (relaxation test). The 2-epoch smoke
-test is now `archive/slurm_mace_smoke.sh`.
+`slurm_phase3.sh` (distance-weighted), `slurm_eval.sh` (per-atom evaluation;
+an optional third argument sets the frames file, default
+`site_split_v1/data/test.extxyz`), `slurm_relax.sh` (relaxation test).
 
 Batch helpers: `eval_all.sh`, `eval_curve.sh`, `eval_dw.sh`, `relax_all.sh`.
 
@@ -133,11 +137,11 @@ extxyz and `Bulk_Supercells.extxyz`) and the processed splits under each run
 root (`data/`, `data_stepwise_*/`, `mace_E0s.json`, `split_summary.json`). The
 pipeline and the per-atom/relaxation scripts need these to run. The results
 CSVs in this repo are derived from the dataset and include some DFT reference
-values (`E_ref_eV`, `ref_force_mag`); sharing them is subject to the Kavanagh
-group's approval.
+values (`ref_force_mag` in `per_atom/` and `atom_distances*.csv.gz`, `E_dft` in
+`relax_*.csv`); sharing them is subject to the Kavanagh group's approval.
 
-Saved run configs and master_results.csv keep the original CSD3 absolute paths
-as a record of what ran.
+`results/resolved_configs.yml` and master_results.csv keep the original CSD3
+absolute paths as a record of what ran.
 
 ## Gotchas
 
@@ -155,8 +159,5 @@ as a record of what ran.
 
 ## Not pipeline
 
-`archive/` (the Colab notebooks, `plot_curve.py`, `plot_final_figures.py`,
-`vacancy_sites.py`, `eval_ckpt.sh`, `slurm_mace_smoke.sh` and the `fig_*.png`
-figures) and the top-level `experiment2_part2.py`, `pairing_check.py` and
-`regression_check.py` are earlier Colab-era work or one-offs, kept for
-reference.
+`experiment2_part2.py` and `pairing_check.py` are earlier Colab-era one-offs,
+kept for reference. Older superseded files are in the baseline commit 94ce10d.
