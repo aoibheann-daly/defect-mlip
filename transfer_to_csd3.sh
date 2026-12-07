@@ -65,6 +65,9 @@ rsync "${RSYNC_OPTS[@]}" \
     "$CODE_SRC/evaluate.py" \
     "$CODE_SRC/subsample.py" \
     "$CODE_SRC/config_generator.py" \
+    "$CODE_SRC/power_loss.py" \
+    "$CODE_SRC/distance_loss.py" \
+    "$CODE_SRC"/slurm_*.sh \
     "$CODE_SRC/base_config.yml" \
     "$REMOTE:$DEST/"
 rsync "${RSYNC_OPTS[@]}" --exclude='__pycache__' \
