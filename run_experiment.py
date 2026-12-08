@@ -391,7 +391,7 @@ def train_mace(config_path, forces_p=2, distance_weighted=False):
 
     power_loss.install(forces_p)
     # Distance-weighted forces loss: per-atom weights exp(-d/lambda) are
-    # carried in the per-atom REF_charges array (see make_weights.py).
+    # carried in the per-atom REF_charges array (see analysis/make_weights.py).
     import distance_loss
     distance_loss.install(distance_weighted)
 

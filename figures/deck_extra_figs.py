@@ -16,7 +16,7 @@ for init, lab, c in [("scratch", "From scratch", NAVY), ("foundation", "Fine-tun
 a.set_yscale("log"); a.set_ylabel("Force MAE (eV/Å)"); a.legend(frameon=False)
 b.set_yscale("log"); b.set_ylabel("Energy MAE (meV/atom)"); b.set_xlabel("Training sites")
 b.set_xticks([4, 8, 12, 16, 20])
-fig.tight_layout(); fig.savefig("figures_out/slide3_learning_curve.png", dpi=200)
+fig.tight_layout(); fig.savefig("figures/out/slide3_learning_curve.png", dpi=200)
 
 # ---- Slide 6: loss variants by distance shell ----
 BINS = [0, 2, 3, 4, 5, 6, 8, 12]
@@ -38,5 +38,5 @@ ax.axhline(1, ls="--", color="#9aa5a8")
 ax.text(len(LABELS) - 1, 1.03, "baseline", ha="right", color="#9aa5a8", fontsize=13)
 ax.set_xlabel("Distance from vacancy (Å)"); ax.set_ylabel("Median force error / baseline")
 ax.legend(frameon=False)
-fig.tight_layout(); fig.savefig("figures_out/slide6_loss_by_shell.png", dpi=200)
-print("Saved both figures in figures_out/")
+fig.tight_layout(); fig.savefig("figures/out/slide6_loss_by_shell.png", dpi=200)
+print("Saved both figures in figures/out/")

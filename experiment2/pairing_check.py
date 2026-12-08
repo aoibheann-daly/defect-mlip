@@ -17,7 +17,7 @@ DFT settings are generally not stored in .extxyz; the script reports the
 info-keys present in each file so you can see what is/ isn't verifiable here.
 
 Run:
-    python pairing_check.py --test /path/test.extxyz --bulk /path/Bulk_Supercells.extxyz
+    python experiment2/pairing_check.py --test /path/test.extxyz --bulk /path/Bulk_Supercells.extxyz
 """
 
 from __future__ import annotations

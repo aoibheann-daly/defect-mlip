@@ -35,7 +35,7 @@ for i, sh in enumerate(LABELS):
     b.plot(sizes, norm.loc[sh].values, "o-", color=cols[i], lw=2, label=f"{sh} Å")
 b.set_yscale("log"); b.set_xticks(sizes); b.set_xlabel("Training sites (scratch, seed 1)")
 b.set_ylabel("Error relative to 4 sites"); b.legend(frameon=False, fontsize=12, ncol=2)
-fig.tight_layout(); fig.savefig("figures_out/slide5_generalisation_gap.png", dpi=200)
+fig.tight_layout(); fig.savefig("figures/out/slide5_generalisation_gap.png", dpi=200)
 
 # ---- Slide 7 ----
 m = pd.read_csv("results/campaign_master_results.csv")
@@ -51,5 +51,5 @@ a.set_yscale("log"); a.axvline(134, ls="--", color=GREY)
 a.text(138, 30, "£134:\nenergy error\nconverged", fontsize=13, color="#6b7477", va="center")
 a.set_ylabel("Energy MAE (meV/atom)"); a.legend(frameon=False)
 b.set_ylim(0, 1); b.set_ylabel("Exact ground-state accuracy"); b.set_xlabel("DFT cost of training data (£)")
-fig.tight_layout(); fig.savefig("figures_out/slide7_cost_vs_accuracy.png", dpi=200)
-print("Redrawn slides 5 and 7 in figures_out/")
+fig.tight_layout(); fig.savefig("figures/out/slide7_cost_vs_accuracy.png", dpi=200)
+print("Redrawn slides 5 and 7 in figures/out/")

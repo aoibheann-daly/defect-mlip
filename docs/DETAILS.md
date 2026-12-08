@@ -6,7 +6,11 @@ Back to the [README](../README.md).
 
 | Path | Contents |
 | --- | --- |
-| top-level `*.py`, `*.sh` | pipeline, loss variants, analysis and job scripts (tables below) |
+| top-level `*.py` | pipeline and loss variants (tables below) |
+| `slurm/` | SLURM job scripts, batch helpers and `transfer_to_csd3.sh` |
+| `analysis/` | per-atom analysis, relaxation test and loss-weight scripts |
+| `experiment2/` | Experiment 2: defect/bulk pairing check and defect-vs-bulk error cancellation |
+| `figures/` | figure scripts; output in `figures/out/` |
 | `base_config.yml` | fixed defaults for every run |
 | `overrides/` | per-run overrides: `campaign/`, `phase2/`, `phase3/`, plus the early single-run examples `scratch_full.yml` and `energy_full.yml` |
 | `results/campaign_master_results.csv` | learning-curve campaign, 30 runs |
@@ -17,7 +21,7 @@ Back to the [README](../README.md).
 | `results/relax/relax_*.csv` | relaxation test, one file per defect |
 | `results/resolved_configs.yml` | the fully merged config of all 42 runs, one YAML document per run |
 | `results/relative_energy_by_defect_all.csv` | per-defect relative-energy results of all 42 runs, with `experiment` and `run_id` columns |
-| `figures_out/` | slide figures (see Regenerating figures) |
+| `figures/out/` | slide figures (see Regenerating figures) |
 | `environment/` | full `pip freeze` of the CSD3 env |
 | `requirements.txt` | key packages, pinned |
 
@@ -37,7 +41,7 @@ preserved in the baseline commit 94ce10d.
 
 ## Running
 
-Runs go through the `slurm_*.sh` scripts. They export `MACE_RUN_ROOT` and
+Runs go through the `slurm/slurm_*.sh` scripts. They export `MACE_RUN_ROOT` and
 `MACE_RAW_DATA`, which `resolve_paths()` in `run_experiment.py` uses in place of
 the Colab (`/content/...`) defaults in `base_config.yml`.
 Running `run_experiment.py` directly, e.g. in an interactive session, needs both
@@ -48,16 +52,17 @@ exported, or it falls back to the Colab paths and fails:
 
 Before submitting:
 
-- `#SBATCH -A` in each `slurm_*.sh` is the CSD3 project account: change it to
+- `#SBATCH -A` in each `slurm/slurm_*.sh` is the CSD3 project account: change it to
   your own.
 - The scripts expect the project at `$PROJECT_ROOT/mace-project` and conda at
   `$PROJECT_ROOT/sw/miniconda3`. `PROJECT_ROOT` defaults to `$HOME/rds/hpc-work`;
   export it to use another location.
 - `mkdir -p logs` first: SBATCH won't create it.
-- `transfer_to_csd3.sh` copies code and data up with rsync. Set
+- `slurm/transfer_to_csd3.sh` copies code and data up with rsync. Set
   `REMOTE=<crsid>@login.hpc.cam.ac.uk`; it is a dry run unless `DRYRUN=0`.
 
-Interactive commands below assume:
+Run every script from the repo root (e.g. `sbatch slurm/slurm_mace.sh ...`,
+`python figures/make_deck_figs.py`). Interactive commands below assume:
 
     cd "$PROJECT_ROOT/mace-project"
     source "$PROJECT_ROOT/sw/miniconda3/etc/profile.d/conda.sh"
@@ -66,23 +71,23 @@ Interactive commands below assume:
 ## Reproduce each experiment
 
     # 30-run learning-curve campaign
-    sbatch --array=0-29 slurm_mace.sh overrides/campaign
+    sbatch --array=0-29 slurm/slurm_mace.sh overrides/campaign
 
     # higher-power loss sweep (9 runs)
-    sbatch --array=0-8 slurm_phase2.sh overrides/phase2
+    sbatch --array=0-8 slurm/slurm_phase2.sh overrides/phase2
 
     # distance-weighted loss (3 runs)
-    sbatch --array=0-2 slurm_phase3.sh overrides/phase3
+    sbatch --array=0-2 slurm/slurm_phase3.sh overrides/phase3
     # NOTE: the steps that stage the weighted training file and run
     # make_unit_weights.py into phase3_distance_weighted/ are not fully
-    # recorded here; see make_weights.py and make_unit_weights.py.
+    # recorded here; see analysis/make_weights.py and analysis/make_unit_weights.py.
 
     # per-atom distances and errors
-    python atom_distances_any.py site_split_v1/data/test.extxyz results/atom_distances.csv.gz
-    bash eval_all.sh
+    python analysis/atom_distances_any.py site_split_v1/data/test.extxyz results/atom_distances.csv.gz
+    bash slurm/eval_all.sh
 
     # MLIP relaxation test
-    bash relax_all.sh
+    bash slurm/relax_all.sh
     # NOTE: relax_all.sh covers 5 defects; results/relax/relax_Cs3YO3.csv is not produced
     # by it, and how it was run is not recorded here.
 
@@ -103,35 +108,35 @@ Interactive commands below assume:
 | --- | --- |
 | `power_loss.py` | p=3 / p=4 forces term, monkeypatched, p=2 is a no-op |
 | `distance_loss.py` | per-atom exp(-d/3) weighting, reads weights from `ref.charges` |
-| `make_weights.py` | writes those weights into a copy of the training file |
-| `make_unit_weights.py` | unit weights for val/test so all arms validate alike |
+| `analysis/make_weights.py` | writes those weights into a copy of the training file |
+| `analysis/make_unit_weights.py` | unit weights for val/test so all arms validate alike |
 
 ## Analysis
 
 | File | Role |
 | --- | --- |
-| `atom_distances_any.py` | per-atom distance to vacancy; takes the frames file and output path as arguments |
-| `eval_per_atom_any.py` | per-atom force errors for one model; takes model, output path and frames file |
-| `relax_test.py` | MLIP relaxation vs DFT: geometry RMSD and energy ranking |
+| `analysis/atom_distances_any.py` | per-atom distance to vacancy; takes the frames file and output path as arguments |
+| `analysis/eval_per_atom_any.py` | per-atom force errors for one model; takes model, output path and frames file |
+| `analysis/relax_test.py` | MLIP relaxation vs DFT: geometry RMSD and energy ranking |
 
 ## Job scripts
 
-`slurm_mace.sh` (campaign array), `slurm_phase2.sh` (p-sweep),
+All in `slurm/`: `slurm_mace.sh` (campaign array), `slurm_phase2.sh` (p-sweep),
 `slurm_phase3.sh` (distance-weighted), `slurm_eval.sh` (per-atom evaluation;
 an optional third argument sets the frames file, default
 `site_split_v1/data/test.extxyz`), `slurm_relax.sh` (relaxation test).
 
-Batch helpers: `eval_all.sh`, `eval_curve.sh`, `eval_dw.sh`, `relax_all.sh`.
+Batch helpers, also in `slurm/`: `eval_all.sh`, `eval_curve.sh`, `eval_dw.sh`, `relax_all.sh`.
 
 ## Regenerating figures
 
 All three scripts read only files in `results/` (`campaign_master_results.csv`,
 `per_atom/*.csv`, `atom_distances*.csv.gz`, `relax/relax_*.csv`) and write to
-`figures_out/`. Run them in this order:
+`figures/out/`. Run them from the repo root in this order:
 
-    python make_deck_figs.py     # slides 4, 5, 7, 8
-    python fix_figs.py           # slides 5 and 7 again, overwriting make_deck_figs.py's versions
-    python deck_extra_figs.py    # slides 3 and 6
+    python figures/make_deck_figs.py     # slides 4, 5, 7, 8
+    python figures/fix_figs.py           # slides 5 and 7 again, overwriting make_deck_figs.py's versions
+    python figures/deck_extra_figs.py    # slides 3 and 6
 
 ## Data availability
 
@@ -163,5 +168,8 @@ absolute paths as a record of what ran.
 
 ## Not pipeline
 
-`experiment2_part2.py` and `pairing_check.py` are earlier Colab-era one-offs,
+`experiment2/experiment2_part2.py` and `experiment2/pairing_check.py` are
+earlier Colab-era one-offs. Run them from the repo root (e.g.
+`python experiment2/experiment2_part2.py ...`); `experiment2_part2.py` puts the
+repo root on `sys.path` so it can import `evaluate.py`. They are
 kept for reference. Older superseded files are in the baseline commit 94ce10d.

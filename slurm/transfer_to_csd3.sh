@@ -11,8 +11,8 @@
 # run outputs (experiments/, checkpoints) are left behind.
 #
 # SAFETY: DRY-RUN by default (rsync -n). Nothing is written until you flip it.
-#   Preview :  ./transfer_to_csd3.sh
-#   For real:  DRYRUN=0 ./transfer_to_csd3.sh
+#   Preview :  ./slurm/transfer_to_csd3.sh
+#   For real:  DRYRUN=0 ./slurm/transfer_to_csd3.sh
 #
 # MFA: CSD3 login requires multi-factor auth. Each rsync call opens one ssh
 # connection and will PROMPT you interactively (password + MFA). Do NOT try to
@@ -29,7 +29,7 @@ DEST="\$HOME/rds/hpc-work/mace-project"     # expanded on the REMOTE side
 # CODE_SRC: this repository (run_experiment.py, overrides/, ...).
 # DATA_SRC: where the reference data actually lives locally. On Colab this is a
 #           Google-Drive mount; adjust to wherever you have the files.
-CODE_SRC="$(cd "$(dirname "$0")" && pwd)"
+CODE_SRC="$(cd "$(dirname "$0")/.." && pwd)"
 DATA_SRC="${DATA_SRC:-$HOME/Y_oxide_MACE/site_split_v1}"          # run_root contents
 RAW_SRC="${RAW_SRC:-$HOME/Y_oxide_MACE/Y_oxides_processed_data_all_frames_32_defects_2024_05_15_15_39.extxyz}"
 
@@ -67,11 +67,13 @@ rsync "${RSYNC_OPTS[@]}" \
     "$CODE_SRC/config_generator.py" \
     "$CODE_SRC/power_loss.py" \
     "$CODE_SRC/distance_loss.py" \
-    "$CODE_SRC"/slurm_*.sh \
     "$CODE_SRC/base_config.yml" \
     "$REMOTE:$DEST/"
 rsync "${RSYNC_OPTS[@]}" --exclude='__pycache__' \
     "$CODE_SRC/overrides" \
+    "$CODE_SRC/slurm" \
+    "$CODE_SRC/analysis" \
+    "$CODE_SRC/experiment2" \
     "$REMOTE:$DEST/"
 
 # 2) REFERENCE SPLIT + E0 + split manifest -> run_root layout

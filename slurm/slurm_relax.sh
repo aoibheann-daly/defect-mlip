@@ -15,4 +15,4 @@ cd "$PROJECT_ROOT/mace-project"
 source "$PROJECT_ROOT/sw/miniconda3/etc/profile.d/conda.sh"
 conda activate mace
 mkdir -p results/relax
-python relax_test.py "$1" "$3" "$2"
+python analysis/relax_test.py "$1" "$3" "$2"

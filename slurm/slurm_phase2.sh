@@ -16,11 +16,11 @@
 #   mkdir -p logs                                   # SBATCH won't create it
 #
 #   # single run:
-#   sbatch slurm_phase2.sh overrides/phase2/medium_foundation_12_42_1_efp4.yml
+#   sbatch slurm/slurm_phase2.sh overrides/phase2/medium_foundation_12_42_1_efp4.yml
 #
 #   # job array over the whole Phase 2 set (sorted); one task per file.
 #   # overrides/phase2 holds exactly 9 files -> indices 0..8:
-#   sbatch --array=0-8 slurm_phase2.sh overrides/phase2
+#   sbatch --array=0-8 slurm/slurm_phase2.sh overrides/phase2
 #   # (an out-of-range SLURM_ARRAY_TASK_ID fails loudly, it does not no-op)
 #
 # Requires the portable-paths change (resolve_paths() in run_experiment.py):
@@ -70,7 +70,7 @@ ln -sfn "$REFERENCE/data_stepwise_12sites_seed42" "$MACE_RUN_ROOT/data_stepwise_
 cd "$PROJECT"
 
 # --- Resolve which config this task runs -------------------------------------
-ARG="${1:?Usage: sbatch [--array=N-M] slurm_phase2.sh <override.yml | overrides_dir>}"
+ARG="${1:?Usage: sbatch [--array=N-M] slurm/slurm_phase2.sh <override.yml | overrides_dir>}"
 if [[ -d "$ARG" ]]; then
     mapfile -t CFGS < <(ls "$ARG"/*.yml | sort)
     NCFG=${#CFGS[@]}
@@ -79,7 +79,7 @@ if [[ -d "$ARG" ]]; then
     if (( IDX < 0 || IDX >= NCFG )); then
         echo "ERROR: SLURM_ARRAY_TASK_ID=$IDX is out of range for $ARG" >&2
         echo "       $NCFG override(s) present -> valid indices are 0..$((NCFG-1))" >&2
-        echo "       submit with:  sbatch --array=0-$((NCFG-1)) slurm_phase2.sh $ARG" >&2
+        echo "       submit with:  sbatch --array=0-$((NCFG-1)) slurm/slurm_phase2.sh $ARG" >&2
         exit 1
     fi
     CONFIG="${CFGS[$IDX]}"

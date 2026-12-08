@@ -19,7 +19,7 @@ The ratio (ΔE MAE / abs MAE) is dimensionless. A ratio << 1 means MACE's errors
 cancel strongly between defect and bulk.
 
 Run:
-    python experiment2_part2.py --test test.extxyz --bulk Bulk_Supercells.extxyz \
+    python experiment2/experiment2_part2.py --test test.extxyz --bulk Bulk_Supercells.extxyz \
         --scratch <stagetwo.model> --finetune <finetune.model>
 """
 
@@ -31,6 +31,13 @@ import json
 
 import numpy as np
 from ase.io import read
+
+import sys
+from pathlib import Path
+
+# Run from the repo root as `python experiment2/experiment2_part2.py`: put the
+# repo root on sys.path so the pipeline's evaluate.py can be imported.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Reuse canonical helpers (never redefined).
 from evaluate import trajectory_key, physical_defect_key, step_number

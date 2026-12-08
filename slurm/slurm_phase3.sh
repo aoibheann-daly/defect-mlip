@@ -8,7 +8,7 @@
 # self-contained master_results.csv. Only mace_E0s.json and split_summary.json
 # are SYMLINKED in from the campaign. data/ and data_stepwise_12sites_seed42/
 # are NOT created here: these folders must already exist with the weighted
-# data; see make_weights.py and make_unit_weights.py.
+# data; see analysis/make_weights.py and analysis/make_unit_weights.py.
 #
 # Scientific settings are UNCHANGED: this only sets paths + environment and
 # calls run_experiment.py. The per-atom weighting is switched on by
@@ -18,11 +18,11 @@
 #   mkdir -p logs                                   # SBATCH won't create it
 #
 #   # single run:
-#   sbatch slurm_phase3.sh overrides/phase3/medium_foundation_12_42_1_efdw.yml
+#   sbatch slurm/slurm_phase3.sh overrides/phase3/medium_foundation_12_42_1_efdw.yml
 #
 #   # job array over the whole Phase 3 set (sorted); one task per file.
 #   # overrides/phase3 holds exactly 3 files -> indices 0..2:
-#   sbatch --array=0-2 slurm_phase3.sh overrides/phase3
+#   sbatch --array=0-2 slurm/slurm_phase3.sh overrides/phase3
 #   # (an out-of-range SLURM_ARRAY_TASK_ID fails loudly, it does not no-op)
 #
 # Requires the portable-paths change (resolve_paths() in run_experiment.py):
@@ -69,7 +69,7 @@ ln -sfn "$REFERENCE/split_summary.json" "$MACE_RUN_ROOT/split_summary.json"
 cd "$PROJECT"
 
 # --- Resolve which config this task runs -------------------------------------
-ARG="${1:?Usage: sbatch [--array=N-M] slurm_phase3.sh <override.yml | overrides_dir>}"
+ARG="${1:?Usage: sbatch [--array=N-M] slurm/slurm_phase3.sh <override.yml | overrides_dir>}"
 if [[ -d "$ARG" ]]; then
     mapfile -t CFGS < <(ls "$ARG"/*.yml | sort)
     NCFG=${#CFGS[@]}
@@ -78,7 +78,7 @@ if [[ -d "$ARG" ]]; then
     if (( IDX < 0 || IDX >= NCFG )); then
         echo "ERROR: SLURM_ARRAY_TASK_ID=$IDX is out of range for $ARG" >&2
         echo "       $NCFG override(s) present -> valid indices are 0..$((NCFG-1))" >&2
-        echo "       submit with:  sbatch --array=0-$((NCFG-1)) slurm_phase3.sh $ARG" >&2
+        echo "       submit with:  sbatch --array=0-$((NCFG-1)) slurm/slurm_phase3.sh $ARG" >&2
         exit 1
     fi
     CONFIG="${CFGS[$IDX]}"

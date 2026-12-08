@@ -3,7 +3,7 @@ import numpy as np, pandas as pd, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-os.makedirs("figures_out", exist_ok=True)
+os.makedirs("figures/out", exist_ok=True)
 plt.rcParams.update({"font.size": 16, "axes.spines.top": False, "axes.spines.right": False})
 BINS = [0, 2, 3, 4, 5, 6, 8, 12]
 LABELS = ["0–2", "2–3", "3–4", "4–5", "5–6", "6–8", "8–12"]
@@ -46,7 +46,7 @@ ax.plot(x, med(r, "ref_force_mag").values, "s--", color=TEAL, lw=2.5, label="Med
 ax.set_yscale("log"); ax.set_xticks(x, LABELS)
 ax.set_xlabel("Distance from vacancy (Å)"); ax.set_ylabel("Force (eV/Å)")
 ax.set_title("Relaxed frames"); ax.legend(frameon=False)
-fig.tight_layout(); fig.savefig("figures_out/slide4_error_vs_distance.png", dpi=200)
+fig.tight_layout(); fig.savefig("figures/out/slide4_error_vs_distance.png", dpi=200)
 
 # ---------- SLIDE 5 ----------
 print("\n=== SLIDE 5: train vs test, 12-site fine-tuned baseline, seed 1 ===")
@@ -78,7 +78,7 @@ for i, sh in enumerate(LABELS):
     b.plot(sizes, norm.loc[sh].values, "o-", color=cols[i], lw=2, label=f"{sh} Å")
 b.set_yscale("log"); b.set_xticks(sizes); b.set_xlabel("Training sites (scratch, seed 1)")
 b.set_ylabel("Error relative to 4 sites"); b.legend(frameon=False, fontsize=12, ncol=2)
-fig.tight_layout(); fig.savefig("figures_out/slide5_generalisation_gap.png", dpi=200)
+fig.tight_layout(); fig.savefig("figures/out/slide5_generalisation_gap.png", dpi=200)
 
 # ---------- SLIDE 7 ----------
 m = pd.read_csv("results/campaign_master_results.csv")
@@ -93,7 +93,7 @@ for init, lab, c in [("scratch", "From scratch", NAVY), ("foundation", "Fine-tun
 a.set_yscale("log"); a.axvline(134, ls="--", color=GREY)
 a.set_ylabel("Energy MAE (meV/atom)"); a.legend(frameon=False)
 b.set_ylim(0, 1); b.set_ylabel("Exact ground-state accuracy"); b.set_xlabel("DFT cost of training data (£)")
-fig.tight_layout(); fig.savefig("figures_out/slide7_cost_vs_accuracy.png", dpi=200)
+fig.tight_layout(); fig.savefig("figures/out/slide7_cost_vs_accuracy.png", dpi=200)
 
 # ---------- SLIDE 8 ----------
 rows = []
@@ -117,6 +117,6 @@ for i in xs:
 ax.set_xticks(xs, [re.sub(r"(\d+)", r"$_{\1}$", n) for n in d8.defect])
 ax.set_ylim(0, 1.2); ax.set_ylabel("Probability")
 ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0), fontsize=12)
-fig.tight_layout(); fig.savefig("figures_out/slide8_ground_state.png", dpi=200)
+fig.tight_layout(); fig.savefig("figures/out/slide8_ground_state.png", dpi=200)
 
-print("\nFigures saved in figures_out/")
+print("\nFigures saved in figures/out/")

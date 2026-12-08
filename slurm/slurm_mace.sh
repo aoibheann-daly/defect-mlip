@@ -11,15 +11,15 @@
 #   mkdir -p logs                                   # SBATCH won't create it
 #
 #   # single run:
-#   sbatch slurm_mace.sh overrides/campaign/L1x64_scratch_12_42_1_ef.yml
+#   sbatch slurm/slurm_mace.sh overrides/campaign/L1x64_scratch_12_42_1_ef.yml
 #
 #   # job array over a WHOLE directory of overrides (sorted); one task per file.
 #   # overrides/campaign holds exactly 30 files -> indices 0..29:
-#   sbatch --array=0-29 slurm_mace.sh overrides/campaign
+#   sbatch --array=0-29 slurm/slurm_mace.sh overrides/campaign
 #   # (an out-of-range SLURM_ARRAY_TASK_ID fails loudly, it does not no-op)
 #
 #   # array over a subset:
-#   sbatch --array=0-2 slurm_mace.sh overrides/campaign
+#   sbatch --array=0-2 slurm/slurm_mace.sh overrides/campaign
 #
 # Requires the portable-paths change (resolve_paths() in run_experiment.py):
 # run_experiment reads MACE_RUN_ROOT / MACE_RAW_DATA from the environment, which we export
@@ -52,7 +52,7 @@ export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-32}"
 cd "$PROJECT"
 
 # --- Resolve which config this task runs -------------------------------------
-ARG="${1:?Usage: sbatch [--array=N-M] slurm_mace.sh <override.yml | overrides_dir>}"
+ARG="${1:?Usage: sbatch [--array=N-M] slurm/slurm_mace.sh <override.yml | overrides_dir>}"
 if [[ -d "$ARG" ]]; then
     mapfile -t CFGS < <(ls "$ARG"/*.yml | sort)
     NCFG=${#CFGS[@]}
@@ -61,7 +61,7 @@ if [[ -d "$ARG" ]]; then
     if (( IDX < 0 || IDX >= NCFG )); then
         echo "ERROR: SLURM_ARRAY_TASK_ID=$IDX is out of range for $ARG" >&2
         echo "       $NCFG override(s) present -> valid indices are 0..$((NCFG-1))" >&2
-        echo "       submit with:  sbatch --array=0-$((NCFG-1)) slurm_mace.sh $ARG" >&2
+        echo "       submit with:  sbatch --array=0-$((NCFG-1)) slurm/slurm_mace.sh $ARG" >&2
         exit 1
     fi
     CONFIG="${CFGS[$IDX]}"

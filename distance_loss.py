@@ -3,7 +3,7 @@
 Each atom's squared force error is multiplied by a per-atom weight
 w = exp(-d/lambda), d = distance to the vacancy, normalised to mean 1 per
 frame. Weights are precomputed into the training file's per-atom REF_charges
-array (see make_weights.py) because MACE 0.3.16's forces_weight is
+array (see analysis/make_weights.py) because MACE 0.3.16's forces_weight is
 per-configuration only, whereas `charges` is per-atom and unused here.
 
 Mirrors mean_squared_error_forces exactly, adding only the per-atom factor,

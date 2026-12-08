@@ -15,13 +15,14 @@ called `mace`.
 ## What's here
 
 - Pipeline scripts: `run_experiment.py`, `subsample.py`, `evaluate.py`, the
-  loss variants (`power_loss.py`, `distance_loss.py`) and analysis scripts
-- Job scripts: `slurm_*.sh`, plus `transfer_to_csd3.sh`
+  loss variants (`power_loss.py`, `distance_loss.py`)
+- Job scripts: `slurm/` (SLURM jobs, batch helpers, `transfer_to_csd3.sh`)
+- Analysis scripts: `analysis/` (per-atom errors, distances, relaxation test, loss weights)
+- Experiment 2 (defect vs bulk error cancellation): `experiment2/`
 - Configs: `base_config.yml` and per-run `overrides/`
 - Results: `results/` (master results of the three experiments, all runs'
   configs, per-defect results, per-atom errors, distances, relaxation test)
-- Figures: `figures_out/`, built by `make_deck_figs.py`, `fix_figs.py`,
-  `deck_extra_figs.py`
+- Figures: `figures/out/`, built by the scripts in `figures/`
 - Superseded scripts and Colab notebooks: in the baseline commit 94ce10d
 
 ## Environment
