@@ -138,6 +138,17 @@ All three scripts read only files in `results/` (`campaign_master_results.csv`,
     python figures/fix_figs.py           # slides 5 and 7 again, overwriting make_deck_figs.py's versions
     python figures/deck_extra_figs.py    # slides 3 and 6
 
+## Results produced outside the committed scripts
+
+These files in `results/` were made with one-off commands that are not recorded
+here:
+
+- `per_atom/baseline_seed1.csv` (`slurm/eval_all.sh` covers seeds 2 and 3 only)
+- `per_atom/train12_baseline_seed1.csv` and `atom_distances_train12.csv.gz`
+  (likely `slurm/slurm_eval.sh` and `analysis/atom_distances_any.py` run on the
+  12-site training file, via `slurm_eval.sh`'s optional frames argument)
+- `relax/relax_Cs3YO3.csv` (`slurm/relax_all.sh` covers the other five defects)
+
 ## Data availability
 
 The DFT dataset (PBEsol, Y-oxide oxygen-vacancy relaxation trajectories) is not

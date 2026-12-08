@@ -2,10 +2,10 @@
 # =============================================================================
 # slurm_mace.sh — run one MACE experiment (run_experiment.py) on CSD3 (ampere).
 #
-# Scientific settings are UNCHANGED: this script only sets paths + environment
-# and calls run_experiment.py exactly as Colab did
+# This script sets no scientific settings: it only sets paths + environment
+# and calls
 #     python run_experiment.py --override <config.yml>
-# Seeds / sizes / init live inside the override YAMLs (unchanged).
+# Seeds / sizes / init live inside the override YAMLs.
 #
 # Usage
 #   mkdir -p logs                                   # SBATCH won't create it
@@ -21,9 +21,9 @@
 #   # array over a subset:
 #   sbatch --array=0-2 slurm/slurm_mace.sh overrides/campaign
 #
-# Requires the portable-paths change (resolve_paths() in run_experiment.py):
-# run_experiment reads MACE_RUN_ROOT / MACE_RAW_DATA from the environment, which we export
-# below. On Colab those vars are unset and the /content defaults are used.
+# run_experiment.resolve_paths() reads MACE_RUN_ROOT / MACE_RAW_DATA from the
+# environment, exported below. If unset, the /content (Colab) defaults in
+# base_config.yml are used.
 # =============================================================================
 
 # CSD3 project account: change to your own
@@ -90,7 +90,7 @@ echo "--- torch / CUDA ---"
 python -c "import torch; print('torch', torch.__version__, '| cuda', torch.version.cuda, '|', torch.cuda.get_device_name(0))"
 echo "================================================"
 
-# --- Run (same invocation as Colab) -------------------------------------------
+# --- Run -----------------------------------------------------------------------
 python run_experiment.py --override "$CONFIG"
 
 echo "================ MACE job done ($(date -Is)) ================"

@@ -1,3 +1,11 @@
+"""Deck figures for slides 4, 5, 7 and 8, plus the numbers quoted on them.
+
+Reads only results/ and writes PNGs to figures/out/. Run from the repo root,
+before fix_figs.py, which redraws slides 5 and 7 over the versions saved here.
+
+Per-atom error CSVs are joined to distances on (defect, atom_idx), never on row
+order (see docs/DETAILS.md).
+"""
 import re, glob, os
 import numpy as np, pandas as pd, matplotlib
 matplotlib.use("Agg")
@@ -22,6 +30,8 @@ def load(err_csv, dist_csv):
     s = m[["traj", "step"]].drop_duplicates()
     s["from_end"] = s.groupby("traj").step.rank(ascending=False, method="first")
     m = m.merge(s, on=["traj", "step"])
+    # Stage per frame: step0 = initial distortion; the last 3 steps of each
+    # trajectory = relaxed; everything in between = mid.
     m["stage"] = np.where(m.step == 0, "initial", np.where(m.from_end <= 3, "relaxed", "mid"))
     return m
 
@@ -83,6 +93,8 @@ fig.tight_layout(); fig.savefig("figures/out/slide5_generalisation_gap.png", dpi
 # ---------- SLIDE 7 ----------
 m = pd.read_csv("results/campaign_master_results.csv")
 m = m[m.status == "ok"].copy()
+# cost = training trajectories in the subset x ~GBP 0.80 per relaxation
+# (~80 CPU-h x GBP 0.01/CPU-h); trajectory counts come from the training data on CSD3.
 m["cost"] = m.n_train_sites.map({4: 45, 8: 90, 12: 134, 16: 178, 20: 223})
 fig, (a, b) = plt.subplots(2, 1, figsize=(7, 10), sharex=True)
 for init, lab, c in [("scratch", "From scratch", NAVY), ("foundation", "Fine-tuned", TEAL)]:
@@ -99,6 +111,9 @@ fig.tight_layout(); fig.savefig("figures/out/slide7_cost_vs_accuracy.png", dpi=2
 rows = []
 for f in sorted(glob.glob("results/relax/relax_*.csv")):
     rr = pd.read_csv(f)
+    # Keep relaxations that converged (relax_test.py caps FIRE at 300 steps) and
+    # end within 5 eV of the DFT minimum; skip defects with fewer than 3 left.
+    # "chance" = fraction of those within 10 meV of the DFT ground state.
     c = rr[(rr.E_dft_rel <= 5.0) & (rr.steps < 300)]
     if len(c) < 3:
         continue

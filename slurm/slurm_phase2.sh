@@ -8,9 +8,9 @@
 # self-contained master_results.csv. The reference splits are SYMLINKED in, not
 # copied, so we don't duplicate the ~48MB of train/val/test.
 #
-# Scientific settings are UNCHANGED: this only sets paths + environment and
-# calls run_experiment.py. forces_p lives in each override's loss block; p=2 is
-# byte-identical to the stock loss (power_loss.install(2) is a no-op).
+# This only sets paths + environment and calls run_experiment.py. forces_p
+# lives in each override's loss block; p=2 is the stock loss exactly
+# (power_loss.install(2) is a no-op).
 #
 # Usage
 #   mkdir -p logs                                   # SBATCH won't create it
@@ -23,8 +23,8 @@
 #   sbatch --array=0-8 slurm/slurm_phase2.sh overrides/phase2
 #   # (an out-of-range SLURM_ARRAY_TASK_ID fails loudly, it does not no-op)
 #
-# Requires the portable-paths change (resolve_paths() in run_experiment.py):
-# run_experiment reads MACE_RUN_ROOT / MACE_RAW_DATA from the environment, exported below.
+# run_experiment.resolve_paths() reads MACE_RUN_ROOT / MACE_RAW_DATA from the
+# environment, exported below.
 # =============================================================================
 
 # CSD3 project account: change to your own

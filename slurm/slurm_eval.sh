@@ -10,6 +10,9 @@
 #SBATCH -o logs/%x_%j.out
 #SBATCH -e logs/%x_%j.err
 set -euo pipefail
+# Usage: sbatch slurm/slurm_eval.sh MODEL OUT.csv [FRAMES.extxyz]
+# Per-atom force errors for one model (analysis/eval_per_atom_any.py); frames
+# default to the reference test set.
 PROJECT_ROOT="${PROJECT_ROOT:-$HOME/rds/hpc-work}"
 cd "$PROJECT_ROOT/mace-project"
 source "$PROJECT_ROOT/sw/miniconda3/etc/profile.d/conda.sh"

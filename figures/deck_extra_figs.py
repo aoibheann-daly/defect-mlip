@@ -1,3 +1,10 @@
+"""Deck figures for slide 3 (learning curve) and slide 6 (loss variants by
+distance shell). Reads only results/ and writes to figures/out/. Run from the
+repo root.
+
+Slide 6 plots, per shell, the median per-atom force error of each loss variant
+divided by the baseline's for the same seed, then averaged over seeds 1-3.
+"""
 import pandas as pd, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -12,6 +19,7 @@ for init, lab, c in [("scratch", "From scratch", NAVY), ("foundation", "Fine-tun
     g = m[m.init == init].groupby("n_train_sites")
     for ax, col in [(a, "force_MAE_eV_per_A"), (b, "energy_MAE_meV_per_atom")]:
         mu, lo, hi = g[col].mean(), g[col].min(), g[col].max()
+        # Points are the seed mean; error bars span the min-max over seeds.
         ax.errorbar(mu.index, mu, yerr=[mu - lo, hi - mu], fmt="o-", color=c, lw=2.5, capsize=4, label=lab)
 a.set_yscale("log"); a.set_ylabel("Force MAE (eV/Å)"); a.legend(frameon=False)
 b.set_yscale("log"); b.set_ylabel("Energy MAE (meV/atom)"); b.set_xlabel("Training sites")

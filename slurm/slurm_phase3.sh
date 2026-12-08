@@ -10,8 +10,8 @@
 # are NOT created here: these folders must already exist with the weighted
 # data; see analysis/make_weights.py and analysis/make_unit_weights.py.
 #
-# Scientific settings are UNCHANGED: this only sets paths + environment and
-# calls run_experiment.py. The per-atom weighting is switched on by
+# This only sets paths + environment and calls run_experiment.py. The
+# per-atom weighting is switched on by
 # `distance_weighted: true` in each override's loss block (see distance_loss.py).
 #
 # Usage
@@ -25,8 +25,8 @@
 #   sbatch --array=0-2 slurm/slurm_phase3.sh overrides/phase3
 #   # (an out-of-range SLURM_ARRAY_TASK_ID fails loudly, it does not no-op)
 #
-# Requires the portable-paths change (resolve_paths() in run_experiment.py):
-# run_experiment reads MACE_RUN_ROOT / MACE_RAW_DATA from the environment, exported below.
+# run_experiment.resolve_paths() reads MACE_RUN_ROOT / MACE_RAW_DATA from the
+# environment, exported below.
 # =============================================================================
 
 # CSD3 project account: change to your own
@@ -95,11 +95,11 @@ echo "================ MACE Phase 3 job start ================"
 echo "host=$(hostname)  date=$(date -Is)"
 echo "SLURM_JOB_ID=${SLURM_JOB_ID:-}  ARRAY=${SLURM_ARRAY_JOB_ID:-}_${SLURM_ARRAY_TASK_ID:-}"
 echo "PROJECT      = $PROJECT"
-echo "MACE_RUN_ROOT= $MACE_RUN_ROOT   (isolated; splits symlinked from $REFERENCE)"
+echo "MACE_RUN_ROOT= $MACE_RUN_ROOT   (isolated; E0s + split manifest symlinked from $REFERENCE)"
 echo "MACE_RAW_DATA= $MACE_RAW_DATA"
 echo "CONFIG       = $CONFIG"
 echo "--- forces_p (this override) ---"
-grep -E 'forces_p' "$CONFIG" || echo "(override does not set forces_p -> p=2, stock squared loss)"
+grep -E 'forces_p' "$CONFIG" || echo "(override does not set forces_p -> p=2; squared forces term, distance-weighted if distance_weighted: true)"
 echo "--- default_dtype (base + this override) ---"
 grep -E '^default_dtype' base_config.yml || true
 grep -E 'default_dtype' "$CONFIG" || echo "(override does not set default_dtype -> inherits base: float32)"

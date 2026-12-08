@@ -6,7 +6,7 @@
 #     ~/rds/hpc-work/mace-project   on   $REMOTE
 # Set REMOTE=<your-crsid>@login.hpc.cam.ac.uk before running.
 # This INCLUDES the derived data_stepwise_*sites_seed42/ subset caches (copied
-# by default, so new runs use the exact frames the 30 completed runs used,
+# by default, so new runs use the exact frames the reported runs used,
 # rather than risking a rebuild under a different ASE version). Only genuine
 # run outputs (experiments/, checkpoints) are left behind.
 #
@@ -16,7 +16,7 @@
 #
 # MFA: CSD3 login requires multi-factor auth. Each rsync call opens one ssh
 # connection and will PROMPT you interactively (password + MFA). Do NOT try to
-# automate credentials. To authenticate ONCE for all three calls, enable the
+# automate credentials. To authenticate ONCE for all ssh/rsync calls, enable the
 # SSH ControlMaster block below before running.
 # =============================================================================
 
@@ -78,7 +78,7 @@ rsync "${RSYNC_OPTS[@]}" --exclude='__pycache__' \
 
 # 2) REFERENCE SPLIT + E0 + split manifest -> run_root layout
 #    (run_root/data/{train,val,test}.extxyz, run_root/mace_E0s.json,
-#     run_root/split_summary.json). These must arrive byte-identical to Colab.
+#     run_root/split_summary.json). These must arrive byte-identical to the source.
 rsync "${RSYNC_OPTS[@]}" \
     "$DATA_SRC/data/train.extxyz" \
     "$DATA_SRC/data/val.extxyz" \
@@ -96,7 +96,7 @@ rsync "${RSYNC_OPTS[@]}" \
 # 4) STEPWISE SUBSET CACHES (data_stepwise_*sites_seed42/) -> run_root.
 #    Technically DERIVED, but copied BY DEFAULT: regenerating them on a fresh
 #    cluster env is only byte-identical if the ASE version matches, and the new
-#    runs must train on the SAME frames as the 30 completed runs. A few MB is
+#    runs must train on the SAME frames as the reported runs. A few MB is
 #    cheaper than that risk. Glob-guarded so it skips cleanly if none are found
 #    under DATA_SRC (e.g. wrong DATA_SRC, or they only exist on Drive).
 STEP_CACHES=( "$DATA_SRC"/data_stepwise_*sites_seed42 )

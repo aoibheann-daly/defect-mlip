@@ -1,3 +1,10 @@
+"""Redraw slides 5 and 7, overwriting the versions from make_deck_figs.py.
+
+Slide 5 labels the train/test ratio at the nearest and farthest shells with
+hand-placed text; slide 7 adds the "GBP 134: energy error converged" label.
+Reads only results/ and writes to figures/out/. Run from the repo root, after
+make_deck_figs.py.
+"""
 import numpy as np, pandas as pd, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -40,6 +47,8 @@ fig.tight_layout(); fig.savefig("figures/out/slide5_generalisation_gap.png", dpi
 # ---- Slide 7 ----
 m = pd.read_csv("results/campaign_master_results.csv")
 m = m[m.status == "ok"].copy()
+# cost = training trajectories in the subset x ~GBP 0.80 per relaxation
+# (~80 CPU-h x GBP 0.01/CPU-h); trajectory counts come from the training data on CSD3.
 m["cost"] = m.n_train_sites.map({4: 45, 8: 90, 12: 134, 16: 178, 20: 223})
 fig, (a, b) = plt.subplots(2, 1, figsize=(7, 10), sharex=True)
 for init, lab, c in [("scratch", "From scratch", NAVY), ("foundation", "Fine-tuned", TEAL)]:
