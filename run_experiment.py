@@ -1,26 +1,22 @@
-"""Parameterised experiment runner for the Y-oxide MACE study (Stage 2a).
+"""Parameterised experiment runner for the Y-oxide MACE study.
 
 A "run" = base_config.yml deep-merged with a small override file. This script:
 
   1. merges base + override,
   2. builds a run-id (also the run directory name and master-CSV key),
-  3. prepares the train/val/test split for the run,
-  4. trains MACE via the existing MACE training call,
-  5. evaluates the trained model with the Stage-1 evaluate.py (imported, not
-     reimplemented),
+  3. prepares the train/val/test split: n_train_sites (4/8/12/16/20) and
+     stratification (stepwise/energy) choose the TRAINING file; val/test are
+     always the reference files,
+  4. trains MACE in-process, optionally with the power (forces_p) or
+     distance-weighted forces loss,
+  5. evaluates the trained model on the test set with evaluate.py,
   6. appends ONE row to the master CSV.
 
 Eval-only runs (e.g. the raw foundation model, zero-shot) skip steps 3-4 and
 still get a master-CSV row, with training-only fields left null.
 
-Science note: split logic, E0 handling and metric definitions are unchanged.
-The ONE deliberate change is the schedule (early stopping + max-epoch cap
-instead of a fixed epoch count) — see base_config.yml and the PR notes.
-
-Stage boundaries honoured here:
-  * 2a: only the default full-20-site stepwise split is wired up. Requesting a
-    different n_train_sites or stratification raises, so nothing silently does
-    the wrong science before 2b/2c implement it.
+Training uses a fixed epoch budget with early stopping disabled, so every
+training-set size gets the same schedule (see `schedule` in base_config.yml).
 
 Usage:
     python run_experiment.py --override overrides/scratch_full.yml
@@ -44,9 +40,9 @@ import time
 import pandas as pd
 import yaml
 
-# NOTE: the Stage-1 evaluator (evaluate.py) is imported lazily inside the
-# functions that actually evaluate, so a --dry-run plumbing check does not need
-# the ase/scipy/mace science stack installed. It is imported, never modified.
+# evaluate.py, subsample.py and the loss modules are imported lazily inside the
+# functions that use them, so a --dry-run plumbing check does not need MACE (or
+# a GPU). It still reads the split files, so ase/scipy must be installed.
 
 
 # ==========================================================================
@@ -75,7 +71,7 @@ def load_config(base_path, override_path):
 
 
 def resolve_paths(cfg):
-    """Fill null data paths from run_root using the pipeline's layout."""
+    """Fill null data paths from run_root (data/*.extxyz, mace_E0s.json, ...)."""
     # Portability (Colab <-> CSD3): let the environment redirect the two
     # machine-specific roots WITHOUT editing this file or any scientific
     # setting. Unset on Colab -> the /content defaults in base_config.yml are
@@ -88,9 +84,9 @@ def resolve_paths(cfg):
     cfg["val_file"] = cfg["val_file"] or str(data_dir / "val.extxyz")
     cfg["test_file"] = cfg["test_file"] or str(data_dir / "test.extxyz")
     cfg["e0_file"] = cfg["e0_file"] or str(run_root / "mace_E0s.json")
-    # Reference split manifest (lists train/validation/test sites) written by
-    # the pipeline; used to (a) know the training sites for the `energy`
-    # strategy and (b) verify val/test sites are untouched.
+    # Reference split manifest (lists train/validation/test sites); used to
+    # (a) pick the training sites for subsetting and (b) verify val/test sites
+    # are untouched.
     cfg["split_summary"] = cfg.get("split_summary") or str(run_root / "split_summary.json")
     return cfg
 
@@ -114,15 +110,12 @@ def build_run_id(cfg):
 
 
 # ==========================================================================
-# Split preparation (Stage 2b)
+# Split preparation
 #
-# THE INVARIANT: validation and test are ALWAYS the reference files the pipeline
-# wrote. This function never regenerates them; only the TRAINING file changes
-# with the stratification strategy. That is what makes stepwise vs. energy
-# directly comparable. `verify_val_test_untouched` proves it every run.
-#
-# n_train_sites subsetting (nested subsets) is still 2c; a non-default value
-# raises here so nothing silently trains on the full set under a subset id.
+# THE INVARIANT: validation and test are ALWAYS the reference files. Nothing
+# here regenerates them; only the TRAINING file changes with n_train_sites and
+# stratification. That is what makes runs of different sizes and strategies
+# directly comparable. `verify_val_test_untouched` checks it on every run.
 # ==========================================================================
 
 def _sha256(path):
@@ -206,13 +199,13 @@ def select_training_sites(cfg):
 def training_file_for(cfg, selected_sites, size, strategy):
     """Path to the training file for (size, strategy), generating+caching if needed.
 
-    Anchor case: stepwise + full 20 sites reuses the pipeline's reference
-    train.extxyz byte-for-byte (so the known-good full-data run is unchanged).
+    Anchor case: stepwise + full 20 sites uses the reference train.extxyz
+    itself, so the full-data run trains on exactly the reference training set.
     Every other (size, strategy) is built from the raw trajectories restricted
     to `selected_sites`, cached under a size/strategy/seed-keyed directory.
     """
     if strategy == "stepwise" and size == 20:
-        return cfg["train_file"]  # reference anchor, identical to the pipeline
+        return cfg["train_file"]  # reference anchor: the reference file itself
 
     from subsample import build_training_frames, write_training_file
 
@@ -291,13 +284,13 @@ def _elements_in(path):
 def build_run_e0(cfg, train_file, val_file, test_file, run_dir):
     """Write a per-run E0 file matching this run's element set.
 
-    Flagged science-adjacent decision: MACE builds its z-table from the elements
-    present in train+valid+test and REQUIRES the E0 set to match it exactly. A
-    training subset can contain fewer elements than the full dataset, so the
-    shared 12-element mace_E0s.json would over-specify and crash (mat shapes
-    12x1 vs Nx10). We therefore filter the SAME PBEsol reference down to exactly
-    the elements this run sees. E0 *values* are unchanged; for the full 20-site
-    run the union is all 12, so the file is identical to the original.
+    MACE builds its z-table from the elements present in train+valid+test and
+    REQUIRES the E0 set to match it exactly. A training subset can contain
+    fewer elements than the full dataset, so the shared 12-element
+    mace_E0s.json would over-specify and crash (mat shapes 12x1 vs Nx10). We
+    therefore filter the SAME PBEsol reference down to exactly the elements
+    this run sees. E0 *values* are unchanged; for the full 20-site
+    run the union is all 12, so the E0 set equals the full reference set.
     """
     with open(cfg["e0_file"]) as handle:
         full = {int(k): v for k, v in json.load(handle).items()}
@@ -320,9 +313,9 @@ def build_run_e0(cfg, train_file, val_file, test_file, run_dir):
 def build_mace_config(cfg, run_dir, train_file, val_file, test_file, run_id):
     """Assemble the MACE run_train config from the merged experiment config.
 
-    The init preset (scratch/foundation) supplies the training-mechanics
-    fields copied verbatim from the pipeline; we then layer on names, dirs,
-    data files, seed, loss weights and (scratch only) architecture.
+    The init preset (schedule.scratch / schedule.foundation) supplies the
+    training-mechanics fields; we then layer on names, dirs, data files, seed,
+    loss weights and (scratch only) architecture.
     """
     init = cfg["init"]
     preset = deepcopy(cfg["schedule"][init])
@@ -352,11 +345,10 @@ def build_mace_config(cfg, run_dir, train_file, val_file, test_file, run_id):
 
     # Architecture applies to from-scratch models only. For foundation runs the
     # architecture is inherited from the foundation model, so we do NOT inject
-    # r_max/num_channels/... (flagged to the user).
+    # r_max/num_channels/...
     if init == "scratch":
         # Resolve the NAMED architecture preset (L1x64, medium, ...) so the
-        # run-id's {arch} token genuinely determines the network size, instead
-        # of the name being cosmetic. num_interactions is now threaded too.
+        # run-id's {arch} token determines the network size.
         arch = cfg["arch_presets"][cfg["architecture"]["name"]]
         mace.update(
             {
@@ -379,11 +371,17 @@ def save_yaml(config, path):
 
 
 def train_mace(config_path, forces_p=2, distance_weighted=False):
-    """Invoke MACE exactly as the pipeline did (section 7).
+    """Run MACE training in-process on the given config file.
 
     forces_p selects the power of the forces-loss term: 2 (default) is the stock
-    squared error -- a no-op that leaves MACE's WeightedEnergyForcesLoss untouched
-    and byte-identical to the completed runs; 3/4 swap only square -> abs**p.
+    squared error and leaves MACE's WeightedEnergyForcesLoss untouched; 3/4
+    change only square -> abs**p (power_loss.py).
+
+    distance_weighted=True swaps in the per-atom distance-weighted squared
+    forces loss (distance_loss.py); False leaves the loss untouched.
+
+    Both patch the same MACE class, so use one or the other: if both were set,
+    distance_loss (installed second) would win and forces_p would be ignored.
     """
     import logging
 
@@ -413,9 +411,9 @@ def train_mace(config_path, forces_p=2, distance_weighted=False):
 def resolve_model_path(cfg, run_dir, run_id):
     """Pick which model file to evaluate.
 
-    Matches the Stage-1 reproduction: when SWA is on (scratch) the SWA /
-    stage-two checkpoint is the canonical model; otherwise (foundation) the
-    plain exported model is used. (Flagged to the user.)
+    When SWA is on (scratch) the SWA / stage-two checkpoint is the evaluated
+    model; otherwise (foundation), or if that checkpoint is missing, the plain
+    exported model is used.
     """
     seed = cfg["seed"]
     swa = bool(cfg["schedule"][cfg["init"]].get("swa", False))
@@ -429,8 +427,8 @@ def resolve_model_path(cfg, run_dir, run_id):
 def parse_gradient_updates(run_dir):
     """Return MACE's own 'Number of gradient updates: N' from the training log.
 
-    MACE prints this once during optimizer setup (verified against the 2a smoke
-    log: 'Number of gradient updates: 1091'). This is the authoritative count.
+    MACE prints this once during optimizer setup (e.g. 'Number of gradient
+    updates: 1091'). This is the authoritative count.
 
     CAVEAT: MACE computes it as the PLANNED total for max_num_epochs. It equals
     the number of updates actually run only when training is not cut short by
@@ -452,9 +450,9 @@ def parse_epochs_run(run_dir):
 
     IMPORTANT: do NOT count checkpoint files — MACE keeps only the best-
     validation SWA checkpoints (not one per epoch), so the highest checkpoint
-    index is the best-validation epoch, not the training length. The Wave-1
-    logs showed this directly: training ran to 'Epoch 199 / Training complete'
-    (200 epochs), but the top checkpoint was epoch-152_swa (best val).
+    index is the best-validation epoch, not the training length. Seen in real
+    logs: training ran to 'Epoch 199 / Training complete' (200 epochs), but the
+    top checkpoint was epoch-152_swa (best val).
     """
     log_dir = run_dir / "logs"
     logs = list(log_dir.rglob("*.log")) if log_dir.exists() else []
@@ -622,7 +620,7 @@ def run_training_experiment(cfg, base_path, override_path, smoke=False, dry_run=
         return row
 
     # Build a per-run E0 file whose element set matches this run's data (see
-    # build_run_e0). Full-20 reproduces the original 12-element file exactly.
+    # build_run_e0). For the full 20-site set this is all 12 reference elements.
     e0_path, e0_zs = build_run_e0(cfg, train_file, val_file, test_file, run_dir)
     cfg["e0_file"] = e0_path
     print(f"Run E0 set ({len(e0_zs)} elements): {e0_zs}")
@@ -639,7 +637,7 @@ def run_training_experiment(cfg, base_path, override_path, smoke=False, dry_run=
     model_path = resolve_model_path(cfg, run_dir, run_id)
     epochs_run, gradient_steps = count_epochs_and_steps(cfg, run_dir, train_file)
 
-    # 3) Evaluate with the Stage-1 evaluator (imported here to keep dry-runs light).
+    # 3) Evaluate on the fixed test set.
     from evaluate import evaluate
 
     eval_dir = run_dir / "evaluation"
@@ -709,7 +707,7 @@ def _parse_args():
     p.add_argument("--base", default="base_config.yml")
     p.add_argument("--override", default=None, help="Per-run override YAML.")
     p.add_argument("--smoke", action="store_true",
-                   help="Cap training at 2 epochs (patience 2) for a fast end-to-end test.")
+                   help="Cap training at 2 epochs (patience 1000) for a fast end-to-end test.")
     p.add_argument("--dry-run", action="store_true",
                    help="Skip MACE; write a blank-metric row to verify plumbing locally.")
     # Eval-only mode.

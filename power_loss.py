@@ -3,8 +3,8 @@
 The stock MACE forces loss uses the squared error (p=2). This module adds p=3
 and p=4 options for the FORCES term only; the energy term stays squared.
 
-p=2 delegates to the stock WeightedEnergyForcesLoss, so it is byte-identical to
-the 30 completed runs. p in {3,4} reuses the exact stock machinery and changes
+p=2 delegates to the stock WeightedEnergyForcesLoss, so p=2 runs use exactly
+the stock loss. p in {3,4} reuses the exact stock machinery and changes
 ONLY `torch.square(Δ)` -> `torch.abs(Δ)**p`, with the same
 configs_weight * configs_forces_weight weighting and the same reduce_loss
 reduction, so the two paths are structurally identical.
@@ -32,7 +32,7 @@ def _make_power_loss_cls(p):
         """WeightedEnergyForcesLoss with a |Δ|**p forces term (p from closure)."""
 
         def forward(self, ref, pred, ddp=None):
-            if p == 2:  # exact stock path -> byte-identical to the completed runs
+            if p == 2:  # exact stock path
                 return super().forward(ref, pred, ddp)
             loss_energy = weighted_mean_squared_error_energy(ref, pred, ddp)
             # Mirror mean_squared_error_forces exactly, square -> abs**p.
@@ -56,8 +56,8 @@ def _make_power_loss_cls(p):
 def install(p):
     """Point MACE's WeightedEnergyForcesLoss at the p-power subclass.
 
-    p == 2 is a no-op: the stock class is left untouched, so p=2 runs stay
-    byte-identical. p in {3,4} swaps ONLY the forces power.
+    p == 2 is a no-op: the stock class is left untouched, so p=2 runs use
+    exactly the stock loss. p in {3,4} swaps ONLY the forces power.
     """
     p = int(p)
     assert p in (2, 3, 4), f"forces_p must be 2, 3 or 4, got {p}"

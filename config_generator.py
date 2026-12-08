@@ -1,7 +1,9 @@
-"""Generate the learning-curve campaign override files (Stage 2c, part 2).
+"""Generate the learning-curve campaign override files.
 
 Grid: sizes {4,8,12,16,20} x init {scratch, foundation} x seed {1,2,3}
-= 30 runs, all stepwise stratification for now.
+= 30 runs, all with stepwise stratification and the default `ef` loss.
+The loss-variant overrides (overrides/phase2, overrides/phase3) are not
+generated here.
 
 Writes one override YAML per run into overrides/campaign/ and prints the run-ids.
 Does NOT launch anything. Run each afterwards with:

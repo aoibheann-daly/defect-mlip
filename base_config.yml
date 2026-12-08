@@ -1,39 +1,33 @@
-# Base configuration for the Y-oxide MACE experiment system (Stage 2).
+# Base configuration for the Y-oxide MACE experiment system.
 #
 # This file holds every FIXED default. An individual run is defined by a small
-# override file that changes only a handful of fields (see overrides/*.yml).
+# override file that changes only a handful of fields (see overrides/).
 # run_experiment.py deep-merges base <- override (override wins).
 #
-# Science preserved from Y_oxide_MACE_full_pipeline.py:
-#   * data paths / split files, E0 file, energy_key/forces_key  (unchanged)
-#   * the two MACE training templates (scratch, foundation) are copied field
-#     for field from pipeline sections 8 and 11.
-#
-# ONE deliberate change vs. the pipeline, requested for Stage 2 and flagged in
-# the PR notes: the fixed-epoch schedule is replaced by EARLY STOPPING on the
-# fixed validation set (generous `patience`) plus a max-epoch CAP. Rationale:
-# small-data runs on the learning curve must not be undertrained by a fixed
-# epoch count, and large-data runs must not overtrain. See `schedule` below.
+# Training uses a fixed epoch budget with early stopping disabled, so every
+# training-set size gets the same schedule. See `schedule` below.
 
 # --------------------------------------------------------------------------
-# Data (produced once by the training pipeline; the experiment system reuses
-# these exact files). Paths can be overridden per run if needed.
+# Data: the reference split files under run_root, reused by every run. Paths
+# can be overridden per run if needed. The MACE_RUN_ROOT / MACE_RAW_DATA
+# environment variables override run_root / raw_data_file (the SLURM scripts
+# set them; the /content defaults here are for Colab).
 # --------------------------------------------------------------------------
 run_root: /content/drive/MyDrive/Y_oxide_MACE/site_split_v1
 # If any of these are left null, run_experiment.py derives them from run_root
-# using the pipeline's layout (data/train.extxyz, mace_E0s.json, ...).
+# (data/train.extxyz, data/val.extxyz, data/test.extxyz, mace_E0s.json).
 train_file: null
 val_file: null
 test_file: null
 e0_file: null
 
-energy_key: REF_energy      # unchanged from pipeline (E0 handling untouched)
+energy_key: REF_energy      # DFT labels are stored under REF_* keys
 forces_key: REF_forces
 
-# Raw all-frames file (decompressed by the pipeline) and the reference split
-# manifest. The `energy` stratification (2b) re-selects training frames from the
-# raw trajectories; val/test are never rebuilt from it. split_summary is derived
-# from run_root when left null.
+# Raw all-frames file and the reference split manifest. Every training file
+# other than the 20-site stepwise anchor is rebuilt from the raw trajectories;
+# val/test are never rebuilt from it. split_summary is derived from run_root
+# when left null.
 raw_data_file: /content/Y_oxides_processed_data_all_frames_32_defects_2024_05_15_15_39.extxyz
 split_summary: null
 
@@ -46,42 +40,41 @@ default_dtype: float32
 # subset_seed is the seed for SELECTING which training sites/frames are used.
 # It is deliberately SEPARATE from the model seed (below) so that changing the
 # model's random init does not change which data it sees, and vice versa.
-# subset_seed == pipeline SPLIT_SEED (42). model seed == pipeline MODEL_SEED.
 #
-# n_train_sites / stratification are honoured fully in sub-stages 2b and 2c.
-# In 2a only the default (full 20-site training set, stepwise) is wired up;
-# run_experiment.py raises if a non-default value is requested before then.
+# n_train_sites is one of 4/8/12/16/20; smaller sets are nested prefixes of a
+# composition-stratified ordering (subsample.build_nested_subsets).
 # --------------------------------------------------------------------------
 subset_seed: 42
 n_train_sites: 20            # full training set by default
-stratification: stepwise     # stepwise (<=10 evenly spaced) | energy (>=1 meV apart)
+stratification: stepwise     # stepwise (<=10 evenly spaced) | energy (>=1 meV apart); all reported runs: stepwise
 frames_per_trajectory: 10    # used by the stepwise strategy
 # 'energy' strategy: keep a training frame only if its TOTAL energy differs by
 # >= this many meV from every frame already kept in the same trajectory.
-# (Total energy, not per-atom — flagged to the user.)
+# (Total energy, not per-atom.)
 energy_frame_min_diff_meV: 1.0
 
 # --------------------------------------------------------------------------
 # What kind of run this is.
 # --------------------------------------------------------------------------
 init: scratch                # scratch | foundation
-seed: 123                    # MODEL seed (random init / shuffling)
+seed: 123                    # MODEL seed (random init / shuffling); reported runs set 1/2/3
 
 # --------------------------------------------------------------------------
 # Architecture preset. `name` becomes the {arch} token in the run-id.
 # NOTE: these fields configure a from-SCRATCH model. For init: foundation the
 # architecture is fixed by the foundation model, so this preset is ignored
-# except for its `name` label. (Flagged to the user.)
+# except for its `name` label.
 # --------------------------------------------------------------------------
 architecture:
   name: L1x64          # selects an entry from arch_presets below ({arch} run-id token)
 
 # Named architecture presets: name -> MACE hyperparameters. build_mace_config's
 # scratch branch looks up architecture.name here, so the name genuinely sets the
-# network (num_channels/max_L/correlation/num_interactions/r_max). L1x64 keeps
-# the original values (campaign runs unchanged). `medium` mirrors the MACE-MP
-# medium foundation; its numbers below are a PLACEHOLDER that the medium+scratch
-# smoke notebook OVERWRITES with values VERIFIED from the foundation checkpoint.
+# network (num_channels/max_L/correlation/num_interactions/r_max). L1x64 is the
+# architecture of every reported scratch run. `medium` is meant to mirror the
+# MACE-MP medium foundation, but its numbers below are a PLACEHOLDER, not
+# verified against the checkpoint; no reported run trained with them (foundation
+# runs use `medium` only as the run-id label).
 arch_presets:
   L1x64:
     r_max: 5.0
@@ -98,7 +91,8 @@ arch_presets:
 
 # --------------------------------------------------------------------------
 # Loss preset. `name` becomes the {loss} token in the run-id.
-# Defaults match the pipeline (energy_weight 1, forces_weight 10).
+# energy_weight 1, forces_weight 10 in every reported run. Overrides may add
+# forces_p: 2|3|4 (power_loss.py) or distance_weighted: true (distance_loss.py).
 # --------------------------------------------------------------------------
 loss:
   name: ef
@@ -108,48 +102,38 @@ loss:
 # --------------------------------------------------------------------------
 # Training schedule.
 #
-# *** PROPOSED SCHEDULE (Stage 2, awaiting confirmation) ***
-#
-# Why this changed: MACE's Stage Two ("SWA") starts at `start_swa`, which — if
-# left unset — MACE defaults to max(1, max_num_epochs // 4 * 3) = 75% of the
-# cap (verified in mace/tools/scripts_utils.py, v0.3.16). That default is
-# already size-independent. The problem is patience-based early stopping:
-# during Stage One, hitting `patience` does NOT stop training, it *switches to
-# Stage Two early* (mace/tools/train.py). So with a small `patience`, data
-# sizes that plateau sooner would flip to Stage Two at different epochs — the
-# SWA switch lands in a different relative position per size, confounding the
-# learning curve.
-#
-# Note: the ORIGINAL pipeline never set `patience`, so MACE used its default
-# (2048) — i.e. early stopping was effectively OFF and every run trained the
-# full cap with SWA at 75%. The `patience: 40` I introduced in 2a is what
-# created the confound. This proposal RESTORES the reference regime and makes
-# it explicit and size-independent:
+# Why patience >= max_num_epochs: MACE's Stage Two ("SWA") starts at
+# `start_swa`, which if unset defaults to max(1, max_num_epochs // 4 * 3) = 75%
+# of the cap (mace/tools/scripts_utils.py, v0.3.16). But during Stage One,
+# hitting `patience` does NOT stop training, it *switches to Stage Two early*
+# (mace/tools/train.py). With a small `patience`, sizes that plateau sooner
+# would switch at different epochs, confounding the learning curve (an earlier
+# `patience: 40` did exactly this). So:
 #   * `start_swa` set explicitly  -> Stage One is the same length for all sizes
 #   * `patience` >= max_num_epochs -> early stopping cannot fire, so the SWA
 #     switch (start_swa) and the end (max_num_epochs) are FIXED for every size
 # Result: identical two-stage structure across the 4/8/12/16/20-site runs.
 # `max_num_epochs` is the epoch budget; every size trains the same #epochs
-# (fewer gradient steps for smaller sets — that is the data-efficiency axis we
-# are measuring). See the note to the user for the compute-matched alternative.
+# (fewer gradient steps for smaller sets — that is the data-efficiency axis
+# being measured).
 # --------------------------------------------------------------------------
 schedule:
   scratch:
-    max_num_epochs: 200      # fixed epoch budget (matches the reference model)
-    start_swa: 150           # explicit Stage One length (= old default 0.75*200)
+    max_num_epochs: 200      # fixed epoch budget
+    start_swa: 150           # explicit Stage One length (= MACE default 0.75*200)
     patience: 1000           # >= max_num_epochs => early stopping OFF (deterministic)
     batch_size: 5
     ema: true
     ema_decay: 0.99
     amsgrad: true
-    swa: true                # scratch used stage-two / SWA
+    swa: true                # two-stage training; evaluate the stage-two model
     enable_cueq: true
     restart_latest: true
     keep_checkpoints: true
   foundation:
     foundation_model: medium
     multiheads_finetuning: false
-    max_num_epochs: 50       # fixed epoch budget (matches the reference fine-tune)
+    max_num_epochs: 50       # fixed epoch budget
     patience: 1000           # >= max_num_epochs => early stopping OFF (deterministic)
     batch_size: 2
     lr: 0.001
@@ -159,4 +143,4 @@ schedule:
     enable_cueq: false
     restart_latest: true
     keep_checkpoints: true
-    # No SWA/start_swa: fine-tuning is single-stage (matches the reference).
+    # No SWA/start_swa: fine-tuning is single-stage.

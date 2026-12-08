@@ -9,7 +9,9 @@ per-configuration only, whereas `charges` is per-atom and unused here.
 Mirrors mean_squared_error_forces exactly, adding only the per-atom factor,
 so the baseline and weighted paths are structurally identical.
 
-Installed by monkeypatch, as in power_loss.py. Verified against MACE 0.3.16.
+The forces term is always squared. Installed by monkeypatch, as in
+power_loss.py; run_experiment.train_mace installs this second, so it replaces
+any power_loss patch. Verified against MACE 0.3.16.
 """
 
 from __future__ import annotations

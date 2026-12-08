@@ -1,28 +1,24 @@
-"""Standalone evaluation for the Y-oxide MACE defect-MLIP pipeline.
+"""Standalone evaluation for the Y-oxide MACE defect study.
 
-Stage 1 of the refactor. This module takes a trained MACE model plus a test
-`.extxyz` file and computes the full metric suite, saving BOTH aggregate
-metrics and per-frame predictions to disk.
+Takes a trained MACE model plus a test `.extxyz` file, computes the full metric
+suite, and saves BOTH aggregate metrics and per-frame predictions to disk.
 
-Design notes for whoever is reading this next:
+* Headline metrics: energy (meV/atom) and force-component (eV/A) MAE and RMSE,
+  plus the 50/90/95/99/100 percentiles of each absolute error.
+* Per-site relative energies: for each physical vacancy site, the final frame
+  of every starting distortion, with energies referenced to the site minimum
+  (MAE, ground-state identification, Spearman rank correlation).
+* Diagnostics: tolerance accuracy, worst-N energy/force errors, a step0 vs.
+  relaxed-steps regime split, energy above the DFT minimum, and a per-frame
+  predictions table. Each is documented where it is computed.
 
-* The core metric arithmetic (energy/force MAE+RMSE, the 50/90/95/99/100
-  percentiles, the largest-force-error inspector, and the per-site
-  relative-energy + Spearman analysis) is lifted VERBATIM from
-  ``Y_oxide_MACE_full_pipeline.py`` sections 9-10. It is copied here rather
-  than imported because the pipeline runs side effects at import time
-  (Google Drive mount, GPU assertion, data decompression, training config).
-  Keeping the formulas byte-identical is what lets the known-good headline
-  numbers reproduce exactly. In a later stage the pipeline can be made to
-  import these functions instead of duplicating them.
+The headline and relative-energy arithmetic must stay exactly as written
+(including the frame/atom order of the force concatenation) so that existing
+reference numbers reproduce to the last digit.
 
-* Everything the pipeline did NOT already compute is grouped under
-  "additional metrics" and clearly commented. These are additive; they do
-  not alter any existing definition.
-
-* The science (split logic, E0 handling, metric definitions) is unchanged.
-  New metric *definitions* introduced here are documented inline so they can
-  be reviewed.
+The defect-identity helpers are imported by subsample.py and run_experiment.py,
+so this module must stay importable without MACE; the calculator is imported
+lazily inside evaluate().
 
 CLI usage:
 
@@ -45,7 +41,7 @@ from scipy.stats import spearmanr
 
 
 # ---------------------------------------------------------------------------
-# Defect identity helpers (verbatim from pipeline section 3).
+# Defect identity helpers.
 #
 # These parse the ASE `info["defect"]` label. We need them here because the
 # regime split and the per-site relative-energy analysis both group frames by
@@ -70,14 +66,13 @@ def step_number(atoms):
 
 
 # ---------------------------------------------------------------------------
-# Prediction (based on pipeline `predict_frames`, section 9).
+# Prediction.
 #
-# The concatenated F_pred / F_ref arrays are built in exactly the same order
-# as the pipeline (frames in file order, atoms in atom order) so that the
-# aggregate force metrics reproduce to the last digit. We additionally keep
-# the per-frame force arrays so that the regime split and the per-frame dump
-# can be computed without a second pass. Keeping the per-frame lists does not
-# change the concatenated arrays.
+# The concatenated F_pred / F_ref arrays are built frames-in-file-order, atoms
+# in atom order, so that the aggregate force metrics reproduce to the last
+# digit. We additionally keep the per-frame force arrays so that the regime
+# split and the per-frame dump can be computed without a second pass. Keeping
+# the per-frame lists does not change the concatenated arrays.
 # ---------------------------------------------------------------------------
 
 def predict_frames(frames, calculator):
@@ -100,19 +95,18 @@ def predict_frames(frames, calculator):
         "N": np.asarray(atom_counts),
         "F_pred": np.concatenate(force_pred),
         "F_ref": np.concatenate(force_ref),
-        # Additional: kept for regime split / per-frame dump only.
+        # Kept for the regime split / per-frame dump only.
         "F_pred_per_frame": force_pred,
         "F_ref_per_frame": force_ref,
     }
 
 
 # ---------------------------------------------------------------------------
-# Worst-N force errors (generalises pipeline `inspect_largest_force_error`).
+# Worst-N force errors.
 #
-# The pipeline reported only the single largest force-component error. The
-# n=1 result here is identical to the pipeline's; n>1 walks down the sorted
-# list of |component error| values. Each entry is mapped back to its frame,
-# atom and Cartesian component using the same cumulative-length search.
+# The n largest |force-component error| values, largest first. Each entry is
+# mapped back to its frame, atom and Cartesian component with a search over
+# the cumulative frame lengths.
 # ---------------------------------------------------------------------------
 
 def worst_force_errors(frames, result, n=3):
@@ -150,13 +144,13 @@ def worst_force_errors(frames, result, n=3):
 # ---------------------------------------------------------------------------
 # Core + additional aggregate metrics.
 #
-# The four headline quantities and the two percentile arrays are computed with
-# the EXACT arithmetic of pipeline `evaluate_model`. Everything after the
-# "ADDITIONAL METRICS" banner is new and documented per-metric.
+# The four headline quantities and the two percentile arrays come first and
+# must not change (see module docstring). The diagnostics after them are
+# documented per-metric.
 # ---------------------------------------------------------------------------
 
 def compute_metrics(frames, result, label):
-    # --- Verbatim pipeline arithmetic (section 9) -------------------------
+    # --- Headline metrics -------------------------------------------------
     energy_error = (result["E_pred"] - result["E_ref"]) / result["N"]  # eV/atom
     force_error = result["F_pred"] - result["F_ref"]                    # eV/A
 
@@ -173,7 +167,7 @@ def compute_metrics(frames, result, label):
     metrics["energy_error_percentiles_50_90_95_99_100"] = energy_percentiles.tolist()
     metrics["force_error_percentiles_50_90_95_99_100"] = force_percentiles.tolist()
 
-    # --- ADDITIONAL METRICS (new in the refactor) ------------------------
+    # --- Diagnostics ------------------------------------------------------
 
     # Median force-component error = 50th percentile of |force component error|.
     # This is the same statistic as force_percentiles[0], surfaced explicitly.
@@ -197,7 +191,7 @@ def compute_metrics(frames, result, label):
 
     # Worst-3 force components.
     metrics["worst3_force_errors"] = worst_force_errors(frames, result, n=3)
-    # Preserve the pipeline's original single-entry field for continuity.
+    # Single largest force-component error, also kept as its own field.
     metrics["largest_force_error"] = metrics["worst3_force_errors"][0]
 
     # Regime split: step0 (initial large-distortion geometry, where the huge
@@ -237,13 +231,12 @@ def _regime_split(frames, result):
 
 
 # ---------------------------------------------------------------------------
-# Per-site relative energies (verbatim logic from pipeline section 10) plus
-# the new "energy above DFT minimum" diagnostic.
+# Per-site relative energies plus the "energy above DFT minimum" diagnostic.
 # ---------------------------------------------------------------------------
 
 def compute_relative_energies(frames, calculator, label):
     # Group frames into trajectories, take the final relaxed frame of each,
-    # then group those finals by physical vacancy site. (Pipeline section 10.)
+    # then group those finals by physical vacancy site.
     by_trajectory = defaultdict(list)
     for atoms in frames:
         by_trajectory[trajectory_key(atoms)].append(atoms)
@@ -258,7 +251,7 @@ def compute_relative_energies(frames, calculator, label):
         finals_by_site[physical_defect_key(atoms)].append(atoms)
 
     rows = []
-    per_frame_above_min = []  # additional per-frame diagnostic
+    per_frame_above_min = []  # per-frame energy-above-DFT-min rows
     for site, configs in sorted(finals_by_site.items()):
         dft = np.asarray([atoms.info["REF_energy"] for atoms in configs], dtype=float)
         predicted = []
@@ -268,7 +261,7 @@ def compute_relative_energies(frames, calculator, label):
             predicted.append(pred.get_potential_energy())
         predicted = np.asarray(predicted)
 
-        # --- Verbatim: each series referenced to its OWN minimum ----------
+        # --- Relative energies: each series referenced to its OWN minimum -
         dft_relative = dft - dft.min()
         predicted_relative = predicted - predicted.min()
         rho = (
@@ -277,7 +270,7 @@ def compute_relative_energies(frames, calculator, label):
             else None
         )
 
-        # --- ADDITIONAL: energy above DFT minimum -------------------------
+        # --- Energy above DFT minimum -------------------------------------
         # Both series referenced to the config DFT calls the ground state.
         # DFT-above-min is >= 0 by construction; predicted-above-min can be
         # negative when the model thinks another config is lower (i.e. it
@@ -320,7 +313,7 @@ def compute_relative_energies(frames, calculator, label):
         "mean_relative_energy_MAE_eV": float(table["relative_energy_MAE_eV"].mean()),
         "ground_state_accuracy": float(table["ground_state_correct"].mean()),
         "mean_spearman": float(table["spearman"].dropna().mean()),
-        # Additional aggregate for the new diagnostic.
+        # Site-mean of the energy-above-DFT-min MAE.
         "mean_energy_above_dft_min_MAE_eV": float(
             table["energy_above_dft_min_MAE_eV"].mean()
         ),
@@ -329,7 +322,7 @@ def compute_relative_energies(frames, calculator, label):
 
 
 # ---------------------------------------------------------------------------
-# Per-frame predictions dump (new: pipeline only saved aggregates + outliers).
+# Per-frame predictions table.
 # ---------------------------------------------------------------------------
 
 def per_frame_table(frames, result):
