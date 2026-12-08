@@ -3,7 +3,7 @@
 NO energies here. This only checks that each test-set defect supercell can be
 matched to a pristine bulk supercell before we ever compute a formation energy.
 
-Pairing rule (flagged to the user):
+Pairing rule:
   * match a defect to the bulk with IDENTICAL counts of every non-oxygen element
     (same composition AND same supercell size);
   * require bulk_O - defect_O == 1 (exactly one missing O), all else equal;
@@ -28,13 +28,12 @@ import json
 import re
 
 import numpy as np
-from ase.data import chemical_symbols
 from ase.io import read
 
 O = 8  # atomic number of oxygen
 
 
-# --- identity helpers (mirror pipeline section 3 / evaluate.py) -------------
+# --- identity helpers (same definitions as evaluate.py / subsample.py) ------
 def trajectory_key(atoms):
     return re.sub(r"_step\d+$", "", str(atoms.info["defect"]))
 

@@ -8,6 +8,12 @@ learning-rate change).
 Weights are carried in the per-atom REF_charges array: MACE 0.3.16's
 forces_weight is per-configuration only, but `charges` is per-atom
 (AtomicData asserts charges.shape == (num_nodes,)) and our data has none.
+
+The vacancy is located per frame exactly as in atom_distances_any.py, but here
+an ambiguous assignment is a hard error rather than a skipped frame.
+
+Usage (run from the project directory, which holds raw/Bulk_Supercells.extxyz):
+    python analysis/make_weights.py SRC_train.extxyz DST_train.extxyz
 """
 import sys
 import numpy as np

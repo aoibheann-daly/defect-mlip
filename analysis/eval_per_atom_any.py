@@ -4,6 +4,9 @@ The existing per_frame_predictions.csv averages over atoms, so the
 distance-resolved analysis needs a fresh pass. Output is joined downstream
 on (defect, atom_idx) -- never on row index, since test.extxyz was reordered
 relative to the prediction CSVs at some point.
+
+Usage (needs a GPU; see slurm/slurm_eval.sh):
+    python analysis/eval_per_atom_any.py MODEL OUT.csv FRAMES.extxyz
 """
 import sys, numpy as np, pandas as pd
 from ase.io import read

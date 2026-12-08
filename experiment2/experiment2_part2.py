@@ -8,7 +8,7 @@ For scratch-stage-two and fine-tune models, on the test set:
     ΔE = E(defect) - E(bulk) vs DFT,
   * report per composition and overall: defect abs-energy MAE, ΔE MAE, ratio.
 
-Energy sources (per the Part-1 correction):
+Energy sources (the two files store DFT energies differently):
   * defect DFT truth   -> info['REF_energy']         (preprocessed test file)
   * defect MACE        -> MACECalculator
   * bulk DFT truth     -> bulk.get_potential_energy()  (standard energy= header)
@@ -35,11 +35,12 @@ from ase.io import read
 import sys
 from pathlib import Path
 
-# Run from the repo root as `python experiment2/experiment2_part2.py`: put the
-# repo root on sys.path so the pipeline's evaluate.py can be imported.
+# Run as `python experiment2/experiment2_part2.py`: put the repo root on
+# sys.path so evaluate.py can be imported. pairing_check resolves from this
+# script's own directory, which Python already puts on sys.path.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-# Reuse canonical helpers (never redefined).
+# Identity helpers from evaluate.py; pairing helpers from pairing_check.py.
 from evaluate import trajectory_key, physical_defect_key, step_number
 from pairing_check import composition_key_from_site, non_o_counts
 
@@ -61,7 +62,7 @@ def final_frames_by_composition(test_file):
 
 
 def pair_bulks(bulk_file, by_comp, lattice_tol=1e-3):
-    """Map composition -> {atoms, status}. Reuses the Part-1 pairing rule."""
+    """Map composition -> {atoms, status}, using pairing_check.py's rule."""
     bulks = read(bulk_file, index=":", format="extxyz")
     bulk_counts = [Counter(b.get_atomic_numbers()) for b in bulks]
 

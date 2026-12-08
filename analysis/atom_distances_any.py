@@ -9,6 +9,10 @@ site 2.7 A away, confirmed by the original site being occupied (an O sits
 neighbour at a normal 1.49 A Si-O bond distance.
 
 Distances use the minimum-image convention (triclinic cells, periodic).
+Frames where the vacancy cannot be assigned uniquely are skipped and counted.
+
+Usage (run from the project directory, which holds raw/Bulk_Supercells.extxyz):
+    python analysis/atom_distances_any.py FRAMES.extxyz OUT.csv[.gz]
 """
 import sys
 import numpy as np, pandas as pd

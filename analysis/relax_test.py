@@ -4,8 +4,12 @@ Start geometries come from the RAW file (true step0 distortions; the processed
 splits are subsampled and their step0 is sometimes already relaxed). DFT
 references come from the processed test file, which carries REF_energy and the
 converged final frame. Labels and atom ordering match exactly between the two.
+
+Both input paths are hard-coded relative to the project directory (raw/ and
+site_split_v1/data/test.extxyz), so run it from there (see slurm/slurm_relax.sh):
+    python analysis/relax_test.py MODEL DEFECT_PREFIX OUT.csv
 """
-import sys, collections
+import sys
 import numpy as np, pandas as pd
 from ase.io import read
 from ase.optimize import FIRE
