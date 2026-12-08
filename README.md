@@ -32,8 +32,8 @@ conda env called `mace`.
 - **Fine-tuning helps most when data is scarce.** With only 4 training sites,
   the fine-tuned model has about half the energy error of a scratch model (167
   vs 321 meV/atom) and well under half the force error (0.12 vs 0.33 eV/Å).
-  Scratch catches up on energy quickly: it matches or beats fine-tuning from 8
-  sites, and both settle at about 5 meV/atom by 12 sites. On forces, though,
+  Scratch catches up on energy quickly: it has the lower energy error at 8, 16
+  and 20 sites, and at 12 sites both are about 5 meV/atom. On forces, though,
   fine-tuning stays ahead at every size (0.040 vs 0.051 eV/Å at 20 sites).
 - **Most of the force error sits right next to the vacancy, and it looks like
   a generalisation problem.** For the 12-site fine-tuned model (seed 1),
@@ -76,5 +76,4 @@ belongs to the Kavanagh group and isn't included. The results CSVs here are
 derived from it, and some contain DFT reference values, so please check with
 the Kavanagh group before sharing them.
 
-For how to run and reproduce everything, plus a list of known gotchas, see
-[docs/DETAILS.md](docs/DETAILS.md).
+For how to run and reproduce everything, plus a list of known gotchas, see [docs/DETAILS.md](docs/DETAILS.md).
