@@ -20,10 +20,15 @@ Back to the [README](../README.md).
 | `results/atom_distances*.csv.gz` | per-atom distance to vacancy |
 | `results/relax/relax_*.csv` | relaxation test, one file per defect |
 | `results/resolved_configs.yml` | the fully merged config of all 42 runs, one YAML document per run |
-| `results/relative_energy_by_defect_all.csv` | per-defect relative-energy results of all 42 runs, with `experiment` and `run_id` columns |
+| `results/relative_energy_by_defect_all.csv` | per-defect relative-energy results of all 42 runs, with `experiment` and `run_id` columns (see note below) |
 | `figures/out/` | slide figures (see Regenerating figures) |
 | `environment/` | full `pip freeze` of the CSD3 env |
 | `requirements.txt` | key packages, pinned |
+
+There are 42 runs but only 39 unique `run_id`s: the three phase 2 p=2
+(`_ef`) runs reuse the campaign names `medium_foundation_12_42_{1,2,3}_ef`. They
+are separate training runs under `phase2_p_sweep/`, so identify a run by
+(`experiment`, `run_id`), not `run_id` alone.
 
 `run_experiment.py` writes a folder per run under `experiments/<run_id>/`
 (`mace_config.yml`, `resolved_config.yml`, `evaluation/*.csv`). Those folders are
@@ -61,8 +66,10 @@ Before submitting:
 - `slurm/transfer_to_csd3.sh` copies code and data up with rsync. Set
   `REMOTE=<crsid>@login.hpc.cam.ac.uk`; it is a dry run unless `DRYRUN=0`.
 
-Run every script from the repo root (e.g. `sbatch slurm/slurm_mace.sh ...`,
-`python figures/make_deck_figs.py`). Interactive commands below assume:
+On CSD3 the repo is checked out as `$PROJECT_ROOT/mace-project`, so the repo
+root and the project directory are the same place. Run every script from there
+(e.g. `sbatch slurm/slurm_mace.sh ...`, `python figures/make_deck_figs.py`).
+Interactive commands below assume:
 
     cd "$PROJECT_ROOT/mace-project"
     source "$PROJECT_ROOT/sw/miniconda3/etc/profile.d/conda.sh"
