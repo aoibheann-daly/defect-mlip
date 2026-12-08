@@ -18,9 +18,8 @@ called `mace`.
   loss variants (`power_loss.py`, `distance_loss.py`) and analysis scripts
 - Job scripts: `slurm_*.sh`, plus `transfer_to_csd3.sh`
 - Configs: `base_config.yml` and per-run `overrides/`
-- Results: `site_split_v1/`, `phase2_p_sweep/`, `phase3_distance_weighted/`
-  (`experiments/master_results.csv`), `results/` (all runs' configs and
-  per-defect results), `per_atom/`, `atom_distances*.csv.gz`, `relax_*.csv`
+- Results: `results/` (master results of the three experiments, all runs'
+  configs, per-defect results, per-atom errors, distances, relaxation test)
 - Figures: `figures_out/`, built by `make_deck_figs.py`, `fix_figs.py`,
   `deck_extra_figs.py`
 - Superseded scripts and Colab notebooks: in the baseline commit 94ce10d

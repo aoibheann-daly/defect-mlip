@@ -4,6 +4,6 @@ for n in 4 8 12 16 20; do
   R=$E/L1x64_scratch_${n}_42_1_ef
   sbatch slurm_eval.sh \
     $R/checkpoints/L1x64_scratch_${n}_42_1_ef_run-1_stagetwo.model \
-    per_atom/curve_scratch_${n}sites.csv
+    results/per_atom/curve_scratch_${n}sites.csv
   sleep 5
 done

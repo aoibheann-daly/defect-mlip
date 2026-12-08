@@ -9,12 +9,12 @@ Back to the [README](../README.md).
 | top-level `*.py`, `*.sh` | pipeline, loss variants, analysis and job scripts (tables below) |
 | `base_config.yml` | fixed defaults for every run |
 | `overrides/` | per-run overrides: `campaign/`, `phase2/`, `phase3/`, plus the early single-run examples `scratch_full.yml` and `energy_full.yml` |
-| `site_split_v1/experiments/` | learning-curve campaign; `master_results.csv` has the 30 runs |
-| `phase2_p_sweep/experiments/` | higher-power loss; `master_results.csv` has p=2/3/4, 3 seeds |
-| `phase3_distance_weighted/experiments/` | distance-weighted loss; `master_results.csv` has 3 seeds |
-| `per_atom/` | per-atom force errors, one CSV per model |
-| `atom_distances*.csv.gz` | per-atom distance to vacancy |
-| `relax_*.csv` | relaxation test, one file per defect |
+| `results/campaign_master_results.csv` | learning-curve campaign, 30 runs |
+| `results/phase2_master_results.csv` | higher-power loss, p=2/3/4, 3 seeds |
+| `results/phase3_master_results.csv` | distance-weighted loss, 3 seeds |
+| `results/per_atom/` | per-atom force errors, one CSV per model |
+| `results/atom_distances*.csv.gz` | per-atom distance to vacancy |
+| `results/relax/relax_*.csv` | relaxation test, one file per defect |
 | `results/resolved_configs.yml` | the fully merged config of all 42 runs, one YAML document per run |
 | `results/relative_energy_by_defect_all.csv` | per-defect relative-energy results of all 42 runs, with `experiment` and `run_id` columns |
 | `figures_out/` | slide figures (see Regenerating figures) |
@@ -25,8 +25,12 @@ Back to the [README](../README.md).
 (`mace_config.yml`, `resolved_config.yml`, `evaluation/*.csv`). Those folders are
 not in this repo: each run's `resolved_config.yml` and
 `relative_energy_by_defect.csv` are combined in `results/`, and its headline
-metrics are in `master_results.csv`. Models, checkpoints and logs are not
+metrics are in the master results. Models, checkpoints and logs are not
 included.
+
+`run_experiment.py` still writes `<run_root>/experiments/master_results.csv` on
+the cluster (`site_split_v1`, `phase2_p_sweep`, `phase3_distance_weighted`).
+The `results/*_master_results.csv` files are snapshots of those, copied by hand.
 
 Colab-era notebooks, regression_check.py and other superseded files are
 preserved in the baseline commit 94ce10d.
@@ -74,12 +78,12 @@ Interactive commands below assume:
     # recorded here; see make_weights.py and make_unit_weights.py.
 
     # per-atom distances and errors
-    python atom_distances_any.py site_split_v1/data/test.extxyz atom_distances.csv.gz
+    python atom_distances_any.py site_split_v1/data/test.extxyz results/atom_distances.csv.gz
     bash eval_all.sh
 
     # MLIP relaxation test
     bash relax_all.sh
-    # NOTE: relax_all.sh covers 5 defects; relax_Cs3YO3.csv is not produced
+    # NOTE: relax_all.sh covers 5 defects; results/relax/relax_Cs3YO3.csv is not produced
     # by it, and how it was run is not recorded here.
 
 ## Pipeline
@@ -121,8 +125,8 @@ Batch helpers: `eval_all.sh`, `eval_curve.sh`, `eval_dw.sh`, `relax_all.sh`.
 
 ## Regenerating figures
 
-All three scripts read only files in this repo (`master_results.csv`,
-`per_atom/*.csv`, `atom_distances*.csv.gz`, `relax_*.csv`) and write to
+All three scripts read only files in `results/` (`campaign_master_results.csv`,
+`per_atom/*.csv`, `atom_distances*.csv.gz`, `relax/relax_*.csv`) and write to
 `figures_out/`. Run them in this order:
 
     python make_deck_figs.py     # slides 4, 5, 7, 8
@@ -137,10 +141,10 @@ extxyz and `Bulk_Supercells.extxyz`) and the processed splits under each run
 root (`data/`, `data_stepwise_*/`, `mace_E0s.json`, `split_summary.json`). The
 pipeline and the per-atom/relaxation scripts need these to run. The results
 CSVs in this repo are derived from the dataset and include some DFT reference
-values (`ref_force_mag` in `per_atom/` and `atom_distances*.csv.gz`, `E_dft` in
-`relax_*.csv`); sharing them is subject to the Kavanagh group's approval.
+values (`ref_force_mag` in `results/per_atom/` and `results/atom_distances*.csv.gz`,
+`E_dft` in `results/relax/`); sharing them is subject to the Kavanagh group's approval.
 
-`results/resolved_configs.yml` and master_results.csv keep the original CSD3
+`results/resolved_configs.yml` and the master results keep the original CSD3
 absolute paths as a record of what ran.
 
 ## Gotchas

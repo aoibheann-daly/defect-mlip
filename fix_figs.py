@@ -13,10 +13,10 @@ def med(err_csv, dist_csv):
     return e.groupby("shell", observed=False).force_err.median()
 
 # ---- Slide 5 ----
-train = med("per_atom/train12_baseline_seed1.csv", "atom_distances_train12.csv.gz")
-test = med("per_atom/baseline_seed1.csv", "atom_distances.csv.gz")
+train = med("results/per_atom/train12_baseline_seed1.csv", "results/atom_distances_train12.csv.gz")
+test = med("results/per_atom/baseline_seed1.csv", "results/atom_distances.csv.gz")
 sizes = [4, 8, 12, 16, 20]
-curve = pd.DataFrame({n: med(f"per_atom/curve_scratch_{n}sites.csv", "atom_distances.csv.gz") for n in sizes})
+curve = pd.DataFrame({n: med(f"results/per_atom/curve_scratch_{n}sites.csv", "results/atom_distances.csv.gz") for n in sizes})
 fig, (a, b) = plt.subplots(2, 1, figsize=(7, 10))
 a.plot(x, train.values, "o-", color=TEAL, lw=2.5, label="Training set")
 a.plot(x, test.values, "o-", color=NAVY, lw=2.5, label="Test set (unseen defects)")
@@ -38,7 +38,7 @@ b.set_ylabel("Error relative to 4 sites"); b.legend(frameon=False, fontsize=12, 
 fig.tight_layout(); fig.savefig("figures_out/slide5_generalisation_gap.png", dpi=200)
 
 # ---- Slide 7 ----
-m = pd.read_csv("site_split_v1/experiments/master_results.csv")
+m = pd.read_csv("results/campaign_master_results.csv")
 m = m[m.status == "ok"].copy()
 m["cost"] = m.n_train_sites.map({4: 45, 8: 90, 12: 134, 16: 178, 20: 223})
 fig, (a, b) = plt.subplots(2, 1, figsize=(7, 10), sharex=True)

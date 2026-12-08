@@ -30,7 +30,7 @@ def med(m, col="force_err"):
 
 # ---------- SLIDE 4 ----------
 print("\n=== SLIDE 4: median force error by shell, 12-site fine-tuned baseline (test) ===")
-tests = {s: load(f"per_atom/baseline_seed{s}.csv", "atom_distances.csv.gz") for s in [1, 2, 3]}
+tests = {s: load(f"results/per_atom/baseline_seed{s}.csv", "results/atom_distances.csv.gz") for s in [1, 2, 3]}
 print("All stages pooled:")
 print(pd.DataFrame({f"seed{s}": med(m) for s, m in tests.items()}).round(3).to_string())
 r = tests[1][tests[1].stage == "relaxed"]
@@ -50,7 +50,7 @@ fig.tight_layout(); fig.savefig("figures_out/slide4_error_vs_distance.png", dpi=
 
 # ---------- SLIDE 5 ----------
 print("\n=== SLIDE 5: train vs test, 12-site fine-tuned baseline, seed 1 ===")
-tr = load("per_atom/train12_baseline_seed1.csv", "atom_distances_train12.csv.gz")
+tr = load("results/per_atom/train12_baseline_seed1.csv", "results/atom_distances_train12.csv.gz")
 tt = pd.DataFrame({"train": med(tr), "test": med(tests[1])})
 tt["test/train"] = tt.test / tt.train
 print(tt.round(3).to_string())
@@ -59,7 +59,7 @@ print(f"Within 3 Å: train {(tr.dist_to_vac < 3).sum()} atom-frames ({100*(tr.di
 
 print("\n=== SLIDE 5: scratch learning curve (seed 1), median error by shell ===")
 sizes = [4, 8, 12, 16, 20]
-curve = pd.DataFrame({n: med(load(f"per_atom/curve_scratch_{n}sites.csv", "atom_distances.csv.gz")) for n in sizes})
+curve = pd.DataFrame({n: med(load(f"results/per_atom/curve_scratch_{n}sites.csv", "results/atom_distances.csv.gz")) for n in sizes})
 print(curve.round(3).to_string())
 print("Improvement 4 -> 16 sites:")
 print((curve[4] / curve[16]).round(2).to_string())
@@ -81,7 +81,7 @@ b.set_ylabel("Error relative to 4 sites"); b.legend(frameon=False, fontsize=12, 
 fig.tight_layout(); fig.savefig("figures_out/slide5_generalisation_gap.png", dpi=200)
 
 # ---------- SLIDE 7 ----------
-m = pd.read_csv("site_split_v1/experiments/master_results.csv")
+m = pd.read_csv("results/campaign_master_results.csv")
 m = m[m.status == "ok"].copy()
 m["cost"] = m.n_train_sites.map({4: 45, 8: 90, 12: 134, 16: 178, 20: 223})
 fig, (a, b) = plt.subplots(2, 1, figsize=(7, 10), sharex=True)
@@ -97,7 +97,7 @@ fig.tight_layout(); fig.savefig("figures_out/slide7_cost_vs_accuracy.png", dpi=2
 
 # ---------- SLIDE 8 ----------
 rows = []
-for f in sorted(glob.glob("relax_*.csv")):
+for f in sorted(glob.glob("results/relax/relax_*.csv")):
     rr = pd.read_csv(f)
     c = rr[(rr.E_dft_rel <= 5.0) & (rr.steps < 300)]
     if len(c) < 3:
