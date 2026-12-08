@@ -1,20 +1,21 @@
-"""Training-frame subsampling strategies for the Y-oxide MACE study (Stage 2b).
+"""Select training frames for the Y-oxide MACE study.
 
-Two strategies, both operating on the FULL relaxation trajectories of the
-TRAINING sites only:
+Builds nested, composition-stratified subsets of training sites, then picks
+frames from the full relaxation trajectories of those sites and writes them
+as a MACE training file (DFT labels stored under REF_* keys).
 
-  * stepwise : the pipeline's original selection — up to `frames_per_trajectory`
-               (10) evenly spaced frames per trajectory (pipeline section 4).
+Two frame-selection strategies:
+
+  * stepwise : up to `frames_per_trajectory` (10) evenly spaced frames per
+               trajectory.
   * energy   : keep a frame only if its (total) energy differs by >= a threshold
                (default 1 meV) from EVERY frame already kept in that trajectory.
 
-CRITICAL INVARIANT (enforced in run_experiment.prepare_split, not here):
-the validation and test files are NEVER produced by this module. Only training
-frames are re-selected; val/test stay the reference files byte-for-byte. This
-module therefore only ever sees the training sites.
+The reported runs all used stepwise.
 
-The defect-identity helpers and the REF_* attachment are reused verbatim from
-the pipeline / evaluate.py so the science (keys, E0 handling) is unchanged.
+Validation and test files are never produced or modified here (the split is
+enforced in run_experiment.prepare_split). This module only ever sees the
+training sites, so changing the training selection cannot leak into val/test.
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ from evaluate import trajectory_key, physical_defect_key, step_number
 
 
 def composition_key_from_site(site_key):
-    """Host composition of a vacancy site (pipeline section 3)."""
+    """Host composition of a vacancy site (the part of the key before '_Va_')."""
     return site_key.split("_Va_", 1)[0]
 
 
@@ -80,7 +81,7 @@ def build_nested_subsets(train_sites, subset_seed, sizes=(4, 8, 12, 16, 20)):
 
 
 def attach_ref(atoms):
-    """Move DFT energy/forces into REF_* keys, exactly as pipeline section 4."""
+    """Move DFT energy/forces into REF_* keys, which MACE reads as training labels."""
     ref_energy = float(atoms.get_potential_energy())
     ref_forces = np.asarray(atoms.get_forces(), dtype=float)
     atoms.calc = None
@@ -90,7 +91,7 @@ def attach_ref(atoms):
 
 
 def select_stepwise(traj_frames, frames_per_trajectory):
-    """Up to N evenly spaced frames (pipeline section 4 index scheme).
+    """Up to N evenly spaced frames along the trajectory.
 
     traj_frames must already be ordered along the trajectory (by step).
     """
@@ -146,18 +147,16 @@ def build_training_frames(raw_data_file, train_sites, strategy, frames_per_traje
 def write_training_file(frames, out_path):
     """Atomically write the subset training file.
 
-    Concurrent SLURM array jobs that share (n_train_sites, subset_seed) target
-    the SAME path, so a plain streaming write let one job read the file while
-    another was still writing it (ASE saw a block of null bytes -> XYZError).
-    Instead we write to a unique temp file in the SAME directory (same
-    filesystem, so the rename is atomic on POSIX) and os.replace() it into
-    place: a reader sees either the old complete file or the new complete file,
-    never a partial one.
+    Parallel SLURM array jobs that share (n_train_sites, subset_seed) write to
+    the SAME path, so a plain streaming write could let one job read the file
+    while another is still writing it (a partial file fails to parse).
+    Writing to a unique temp file in the SAME directory (same filesystem, so
+    the rename is atomic on POSIX) and os.replace()-ing it into place means a
+    reader sees either the old complete file or the new complete file, never a
+    partial one.
 
-    Frame CONTENTS are unchanged -- same frames, same ASE writer, so the output
-    is byte-identical to before and the 28 completed runs stay valid. The temp
-    suffix carries a uuid as well as the pid because array tasks run on
-    different nodes, where pids alone can collide.
+    The temp suffix carries a uuid as well as the pid because array tasks run
+    on different nodes, where pids alone can collide.
     """
     out_path = Path(out_path)
     tmp_path = out_path.with_name(f"{out_path.name}.tmp.{os.getpid()}.{uuid.uuid4().hex[:8]}")
