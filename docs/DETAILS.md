@@ -165,7 +165,8 @@ root (`data/`, `data_stepwise_*/`, `mace_E0s.json`, `split_summary.json`). The
 pipeline and the per-atom/relaxation scripts need these to run. The results
 CSVs in this repo are derived from the dataset and include some DFT reference
 values (`ref_force_mag` in `results/per_atom/` and `results/atom_distances*.csv.gz`,
-`E_dft` in `results/relax/`); sharing them is subject to the Kavanagh group's approval.
+`E_dft` in `results/relax/`); the derived values in `results/` are shared with the
+Kavanagh group's approval. The raw DFT dataset is not included.
 
 `results/resolved_configs.yml` and the master results keep the original CSD3
 absolute paths as a record of what ran.

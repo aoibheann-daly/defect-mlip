@@ -71,9 +71,11 @@ the exact versions used. The full CSD3 environment is in
 
 ## Data availability
 
-The DFT dataset (PBEsol relaxation trajectories for Y-oxide oxygen vacancies)
-belongs to the Kavanagh group and isn't included. The results CSVs here are
-derived from it, and some contain DFT reference values, so please check with
-the Kavanagh group before sharing them.
+The derived values in results/ are shared with the Kavanagh group's approval.
+The raw DFT dataset is not included.
 
 For how to run and reproduce everything, plus a list of known gotchas, see [docs/DETAILS.md](docs/DETAILS.md).
+
+## License
+
+License: MIT (see LICENSE)
