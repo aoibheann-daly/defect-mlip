@@ -15,11 +15,11 @@ loss functions designed to target it.
 
 That gives three main experiments:
 
-1. **Learning curve** (the "campaign"): scratch vs fine-tuned, 4 to 20
+1. **Learning curve** (files labeled "campaign"): scratch vs fine-tuned, 4 to 20
    training sites.
-2. **Higher-power force loss** (phase 2): p=3 and p=4 force terms instead of
+2. **Higher-power force loss** (files labeled phase 2): p=3 and p=4 force terms instead of
    the usual squared error.
-3. **Distance-weighted loss** (phase 3): forces near the vacancy count more.
+3. **Distance-weighted loss** (files labeled phase 3): forces near the vacancy count more.
 
 `experiment2/` is something else: a small side study on whether errors cancel
 between a defect cell and its bulk cell. It has no files in `results/`.
@@ -78,7 +78,7 @@ For how to run and reproduce everything, plus a list of known gotchas, see [docs
 
 ## License
 
-License: MIT (see LICENSE)
+MIT (see LICENSE)
 
 ## Acknowledgements
 
