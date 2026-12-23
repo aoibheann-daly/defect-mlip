@@ -79,3 +79,8 @@ For how to run and reproduce everything, plus a list of known gotchas, see [docs
 ## License
 
 License: MIT (see LICENSE)
+
+## Acknowledgements
+
+Work carried out under the supervision of Dr Seán Kavanagh, Yusuf Hamied
+Department of Chemistry, University of Cambridge.
